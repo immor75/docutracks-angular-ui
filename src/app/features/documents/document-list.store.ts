@@ -402,6 +402,14 @@ export class DocumentListStore {
     return [...cols.filter((c) => c.Key === 'Subject'), ...cols.filter((c) => c.Key !== 'Subject')];
   });
 
+  /** Row density of the table: «Άνετη» (two-line subject) or «Συμπαγής» (one line, about twice the rows). */
+  readonly compact = signal(storage.get('dn.density') === 'compact');
+
+  setCompact(on: boolean): void {
+    this.compact.set(on);
+    storage.set('dn.density', on ? 'compact' : 'comfortable');
+  }
+
   toggleColumn(key: DocumentColumnKey): void {
     this.chosenColumns.update((cols) => (cols.includes(key) ? cols.filter((k) => k !== key) : [...cols, key]));
     storage.set(COLUMNS_KEY, JSON.stringify(this.chosenColumns()));

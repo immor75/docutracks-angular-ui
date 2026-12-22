@@ -9,7 +9,7 @@ import { Session } from '../../core/session';
   template: `
     <main class="wrap">
       <form class="card" (submit)="submit($event)" aria-labelledby="login-title">
-        <img class="logo" src="img/docutracks-logo.png" alt="" width="55" height="49" />
+        <img class="logo" src="img/docutracks-mark.svg" alt="" width="40" height="34" />
         <h1 id="login-title">Docutracks</h1>
         <p class="lead">{{ lead() }}</p>
 

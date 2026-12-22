@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -7,6 +7,7 @@ import { Session } from '../core/session';
 import { Icon, IconName } from '../ui/icon';
 import { ToastHost } from '../ui/toasts';
 import { GroupPicker } from './group-picker';
+import { ShortcutsDialog } from './shortcuts-dialog';
 
 interface Section {
   key: 'home' | 'documents' | 'folders';
@@ -24,11 +25,11 @@ interface Section {
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost, GroupPicker],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost, GroupPicker, ShortcutsDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
   styleUrl: './shell.css',
-  host: { '[attr.data-section]': 'sectionName()' },
+  host: { '[attr.data-section]': 'sectionName()', '(document:keydown)': 'onKey($event)' },
 })
 export class Shell {
   protected readonly session = inject(Session);
@@ -98,6 +99,22 @@ export class Shell {
   protected async changeGroup(id: number): Promise<void> {
     const left = await this.router.navigate([this.section()], { queryParams: {} });
     if (left) this.session.selectGroup(id);
+  }
+
+  private readonly shortcuts = viewChild.required(ShortcutsDialog);
+
+  /** «?» anywhere but in a field opens the list of keyboard shortcuts. */
+  protected onKey(event: KeyboardEvent): void {
+    if (event.key !== '?' || event.ctrlKey || event.metaKey || event.altKey) return;
+    const t = event.target as HTMLElement;
+    if (t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    this.shortcuts().open();
+  }
+
+  protected openShortcuts(): void {
+    document.getElementById('user-menu')?.hidePopover?.();
+    this.shortcuts().open();
   }
 
   protected logout(): void {

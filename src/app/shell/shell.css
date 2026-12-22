@@ -14,7 +14,7 @@
   flex: none;
 }
 .brand { display: flex; align-items: center; width: calc(var(--rail-w) - var(--s-3)); justify-content: center; flex: none; }
-.brand__logo { display: block; height: 32px; width: auto; }
+.brand__logo { display: block; height: 26px; width: auto; }
 .brand:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-md); }
 .module { font-size: var(--fs-h4); line-height: var(--lh-h4); font-weight: 500; color: var(--accent-darker); white-space: nowrap; }
 
@@ -51,6 +51,7 @@
   border: 0; border-radius: var(--r-sm); background: none; color: var(--body); font: inherit; cursor: pointer; text-align: left;
 }
 .user-menu__item:hover { background: var(--hover); }
+.user-menu__kbd { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--shade-4); border-radius: 4px; font-size: var(--fs-tiny); }
 .user-menu__item:focus-visible { outline: none; box-shadow: var(--focus); }
 
 .body { flex: 1; min-height: 0; display: flex; }

@@ -34,9 +34,15 @@
         <fieldset class="types">
           <legend>Επιλέξτε τύπο εγγράφου</legend>
           @for (t of store.types.value().Types; track t.Id) {
-            <label class="type" [class.type--on]="chosen() === t.Id">
+            <label class="type" [class.type--on]="chosen() === t.Id" (dblclick)="chosen.set(t.Id); start()">
               <input type="radio" name="new-type" [value]="t.Id" [checked]="chosen() === t.Id" (change)="chosen.set(t.Id)" />
-              <span class="type__name">{{ t.Title }}</span>
+              <span class="type__icon" aria-hidden="true"><app-icon [name]="typeInfo(t.Title).icon" [size]="20" /></span>
+              <span class="type__text">
+                <span class="type__name">{{ t.Title }}</span>
+                @if (typeInfo(t.Title).text; as txt) {
+                  <span class="type__desc">{{ txt }}</span>
+                }
+              </span>
               @if (!inApp(t.Id)) {
                 <small><app-icon name="external" [size]="14" /> στο κλασικό UI</small>
               }

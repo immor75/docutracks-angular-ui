@@ -120,3 +120,9 @@
 .selbar .btn { color: var(--accent-darker); }
 .selbar__clear { margin-left: auto; }
 .struck { background: linear-gradient(to top right, transparent 45%, currentColor 45%, currentColor 55%, transparent 55%); }
+
+/* Density, in the Στήλες panel. */
+.density { margin: var(--s-2) 0 var(--s-3); padding: 0; border: 0; }
+.density legend { margin-bottom: var(--s-1); font-size: var(--fs-small); color: var(--secondary); }
+.density .seg { display: flex; }
+.density .seg__btn { flex: 1; }

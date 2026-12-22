@@ -4,7 +4,7 @@ import { NewFromMode, RegisterField } from '../../../core/documents-models';
 import { errorMessage } from '../../../core/http';
 import { CLASSIC, DOCUMENTS } from '../../../core/paths';
 import { Session } from '../../../core/session';
-import { Icon } from '../../../ui/icon';
+import { Icon, IconName } from '../../../ui/icon';
 import { Sheet } from '../../../ui/sheet';
 import { Toasts } from '../../../ui/toasts';
 import { RegField } from './reg-field';
@@ -23,6 +23,15 @@ const MODES: Record<NewFromMode, string> = { answer: 'Απάντηση', clone: 
  * The same page answers or clones a document (`&from=<id>&mode=answer|clone`: the server
  * prefills the form) and edits one (`/documents/<id>/edit`: its current values, some read-only).
  */
+/** Icon and one line for each document type of «Νέο έγγραφο», by its title. */
+const TYPE_INFO: { prefix: string; icon: IconName; text: string }[] = [
+  { prefix: 'σχέδι', icon: 'draft', text: 'Κείμενο που θα υπογραφεί και θα πάρει αριθμό πρωτοκόλλου αργότερα.' },
+  { prefix: 'εισερχ', icon: 'incoming', text: 'Έγγραφο που έλαβε η υπηρεσία από αποστολέα.' },
+  { prefix: 'εξερχ', icon: 'outgoing', text: 'Έγγραφο που στέλνει η υπηρεσία, με αριθμό πρωτοκόλλου.' },
+  { prefix: 'εσωτερ', icon: 'internal', text: 'Σημείωμα μέσα στην υπηρεσία.' },
+  { prefix: 'υποστηρ', icon: 'file', text: 'Συνοδευτικό υλικό, χωρίς πρωτοκόλληση.' },
+];
+
 @Component({
   selector: 'app-register-page',
   imports: [Icon, Sheet, RegField],
@@ -33,6 +42,12 @@ const MODES: Record<NewFromMode, string> = { answer: 'Απάντηση', clone: 
   host: { '(window:beforeunload)': 'onUnload($event)', '(document:keydown)': 'onKey($event)' },
 })
 export class RegisterPage {
+  protected typeInfo(title: string): { icon: IconName; text: string | null } {
+    const t = title.toLocaleLowerCase('el');
+    const hit = TYPE_INFO.find((x) => t.startsWith(x.prefix));
+    return hit ? { icon: hit.icon, text: hit.text } : { icon: 'file', text: null };
+  }
+
   protected readonly store = inject(RegisterStore);
   private readonly router = inject(Router);
   private readonly session = inject(Session);

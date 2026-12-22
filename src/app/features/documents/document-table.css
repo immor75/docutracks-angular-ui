@@ -68,6 +68,24 @@ tbody tr.selected td { background: var(--accent-tint); }
 .c-date { color: var(--secondary); }
 .clip { display: block; max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Compact density (wide table only): one line per subject, tighter cells. */
+@container (min-width: 761px) {
+  .grid.compact td { padding-top: var(--s-2); padding-bottom: var(--s-2); }
+  .grid.compact td.c-select { padding-top: calc(var(--s-2) + 2px); }
+  .grid.compact .row-link { -webkit-line-clamp: 1; line-clamp: 1; font-size: var(--fs-small); line-height: var(--lh-small); }
+  .grid.compact .type { width: 24px; height: 24px; margin-top: -3px; }
+  .grid.compact .mark { width: 24px; height: 24px; }
+  .grid.compact .sub { margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Wide table, with a mouse: the «σημαντικό» flag shows on the row under the pointer, on focus, or when set. */
+@media (hover: hover) {
+  @container (min-width: 761px) {
+    tbody tr:not(:hover):not(.open) .mark:not(.is-on):not(:focus-visible) { opacity: 0; }
+    .mark { transition: opacity 0.12s; }
+  }
+}
+
 /* Wide table: selection and Θέμα stay in view while the other columns scroll sideways. */
 @container (min-width: 761px) {
   .c-select { position: sticky; left: 0; z-index: 1; width: 64px; min-width: 64px; box-sizing: border-box; }

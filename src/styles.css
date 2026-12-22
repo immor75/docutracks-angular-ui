@@ -184,6 +184,24 @@ a { color: var(--accent-dark); }
     linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.08));
 }
 
+/* Segmented control (two or three exclusive choices, aria-pressed). */
+.seg { display: inline-flex; border: 1px solid var(--shade-4); border-radius: var(--r-md); overflow: hidden; }
+.seg__btn { min-height: 32px; padding: 0 var(--s-3); border: 0; background: var(--white); color: var(--body); font: inherit; font-size: var(--fs-small); cursor: pointer; }
+.seg__btn + .seg__btn { border-left: 1px solid var(--shade-4); }
+.seg__btn[aria-pressed='true'] { background: var(--accent-tint-strong); color: var(--accent-darker); font-weight: 600; }
+.seg__btn:focus-visible { outline: none; box-shadow: inset var(--focus); }
+
+/* Small uppercase label over a group (sections of a view, of a menu). */
+.eyebrow { margin: var(--s-6) 0 var(--s-3); font-size: var(--fs-tiny); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secondary); }
+
+/* Keyboard hint inside the search box («/» focuses it). */
+.search__kbd {
+  flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: var(--s-2); padding: 0 6px;
+  border: 1px solid var(--shade-4); border-bottom-width: 2px; border-radius: var(--r-sm); background: var(--shade-1alt);
+  color: var(--secondary); font: 500 var(--fs-tiny)/1 var(--font);
+}
+@media (hover: none) { .search__kbd { display: none; } }
+
 /* Small loading ring. */
 .ring { flex: none; width: 16px; height: 16px; border: 2px solid var(--shade-4); border-right-color: var(--accent); border-radius: 50%; animation: ring 0.8s linear infinite; }
 @keyframes ring { to { transform: rotate(360deg); } }

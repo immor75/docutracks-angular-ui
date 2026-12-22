@@ -25,6 +25,7 @@ import { ActionRunner } from '../actions/action-runner';
 import { FolderListStore } from '../folders/folder-list.store';
 import { dash, formatDate, parseDate, personName, statusKind } from '../../shared/format';
 import { FOLDERS } from '../../core/paths';
+import { ScrollEdges } from '../../ui/scroll-edges';
 
 type TabId = 'general' | 'documents' | 'contacts' | 'history' | 'related' | 'deadlines';
 
@@ -37,11 +38,11 @@ interface Tab {
 /** Folder view, loaded lazily as its own chunk. Opens beside the list (desktop) or full screen. */
 @Component({
   selector: 'app-folder-detail',
-  imports: [Icon, ActionMenu, ParticularsView],
+  imports: [Icon, ActionMenu, ParticularsView, ScrollEdges],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './folder-detail.html',
   styleUrl: './folder-detail.css',
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: { '(document:keydown)': 'onKey($event)', style: 'position: relative' },
 })
 export class FolderDetail {
   /** Route param `:id`, bound by `withComponentInputBinding()`. */

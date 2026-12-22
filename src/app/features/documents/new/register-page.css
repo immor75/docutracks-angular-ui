@@ -70,10 +70,6 @@ h1 { margin: 0; font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight:
 
 /* «Νέο έγγραφο» */
 .head h1, .head h1:focus-visible { outline: none; box-shadow: none; }
-.seg { display: inline-flex; border: 1px solid var(--shade-4); border-radius: var(--r-md); overflow: hidden; }
-.seg__btn { min-height: 32px; padding: 0 var(--s-3); border: 0; background: var(--white); color: var(--body); font: inherit; font-size: var(--fs-small); cursor: pointer; }
-.seg__btn + .seg__btn { border-left: 1px solid var(--shade-4); }
-.seg__btn[aria-pressed='true'] { background: var(--accent-tint-strong); color: var(--accent-darker); font-weight: 600; }
 
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: var(--s-4) var(--s-5); align-items: start; }
 .fields > .wide, .fields > .section { grid-column: 1 / -1; }
@@ -90,7 +86,10 @@ h1 { margin: 0; font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight:
 .type { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--shade-3); border-radius: var(--r-md); cursor: pointer; }
 .type--on { border-color: var(--accent); background: var(--accent-tint); }
 .type input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
-.type__name { flex: 1; font-weight: 500; }
+.type__icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--r-md); background: var(--accent-tint-strong); color: var(--accent-darker); }
+.type__text { flex: 1; display: grid; gap: 2px; }
+.type__name { font-weight: 500; }
+.type__desc { font-size: var(--fs-small); color: var(--secondary); }
 .type small { display: inline-flex; align-items: center; gap: 4px; color: var(--secondary); }
 .check { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-small); }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }

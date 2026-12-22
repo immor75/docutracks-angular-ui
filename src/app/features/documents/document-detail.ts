@@ -28,6 +28,7 @@ import { Icon } from '../../ui/icon';
 import { DocActionRunner } from './actions/doc-action-runner';
 import { DocumentActions } from './document-actions';
 import { DocumentListStore } from './document-list.store';
+import { ScrollEdges } from '../../ui/scroll-edges';
 
 type TabId = 'facts' | 'files' | 'copies' | 'related' | 'history';
 
@@ -52,11 +53,11 @@ const ROLE_LABEL: Record<DocumentFile['Role'], string> = {
  */
 @Component({
   selector: 'app-document-detail',
-  imports: [Icon, RouterLink, DocumentActions],
+  imports: [Icon, RouterLink, DocumentActions, ScrollEdges],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './document-detail.html',
   styleUrl: './document-detail.css',
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: { '(document:keydown)': 'onKey($event)', style: 'position: relative' },
 })
 export class DocumentDetail {
   /** Route param `:id`, bound by `withComponentInputBinding()`. */
@@ -99,6 +100,71 @@ export class DocumentDetail {
   /** The list row, shown at once while the full document loads. */
   protected readonly row = computed(() => this.list.rows().find((r) => r.Id === this.id()) ?? null);
   protected readonly d = computed<DocumentView | null>(() => (this.doc.hasValue() ? this.doc.value() : null));
+
+  /** «Στοιχεία» in sections; empty fields hidden until «Εμφάνιση κενών», as in Υποθέσεις. */
+  protected readonly showEmpty = signal(false);
+  private readonly allFacts = computed(() => {
+    const d = this.d();
+    if (!d) return [];
+    const v = (x: string | null | undefined) => (x && x !== '—' ? x : '');
+    const date = (x: string | null | undefined, time = false) => (x ? v(formatDate(x, time)) : '');
+    interface Fact { label: string; value: string; wide?: boolean; pre?: boolean; hideLabel?: boolean }
+    const groups: { title: string; items: Fact[] }[] = [
+      {
+        title: 'Πρωτόκολλο',
+        // A draft has no protocol yet: only its date.
+        items: [
+          { label: 'Ημ. Δημ/ας', value: date(d.IssueDate, true) },
+          ...(d.ProtocolText
+            ? [
+                { label: 'Αριθμ. Πρωτ.', value: v(d.ProtocolText) },
+                { label: 'Ημ/νία Πρωτοκόλλου', value: date(d.ProtocolDate) },
+                { label: 'Βιβλίο Πρωτοκόλλησης', value: v(d.ProtocolBook) },
+              ]
+            : []),
+        ],
+      },
+      {
+        title: 'Αποστολέας',
+        items: d.Sender
+          ? [
+              { label: 'Αποστολέας', value: v(d.Sender) },
+              { label: 'Α. Π. Αποστολέα', value: v(d.SenderProtocol) },
+              { label: 'Ημ. Αποστολής', value: date(d.SendDate) },
+            ]
+          : [],
+      },
+      {
+        title: 'Ταξινόμηση',
+        items: [
+          { label: 'Είδος Εγγράφου', value: [v(d.Kind), v(d.SubKind)].filter(Boolean).join(' · ') },
+          { label: 'Προτεραιότητα', value: v(d.Priority) },
+          { label: 'Διαβάθμιση', value: v(d.Classification) },
+          { label: 'Προσωπικά Δεδομένα', value: d.ContainsPersonalData ? 'Ναι' : 'Όχι' },
+          { label: 'Αριθμός Απόφασης', value: v(d.DecisionNumber) },
+          { label: 'ΑΔΑ', value: v(d.Ada) },
+          { label: 'Θεματικές Κατηγορίες', value: d.Categories.join(', '), wide: true },
+          { label: 'Θεματικοί Φάκελοι', value: d.ThematicFolders.join(', '), wide: true },
+        ],
+      },
+      {
+        title: 'Συντελεστές',
+        items: [
+          { label: 'Καταχωριστής', value: v(d.CreatedBy) },
+          { label: 'Συντάκτης', value: v(d.Author) },
+          { label: 'Εκδούσα Υπηρεσιακή Μονάδα', value: v(d.CreatedForGroup) },
+          { label: 'Ενδιαφερόμενος', value: v(d.Endiaferomenos) },
+          { label: 'Προθεσμία Ενέργειας', value: date(d.KeepUntil) },
+        ],
+      },
+      { title: 'Σχόλια', items: [{ label: 'Σχόλια', value: v(d.Comments), wide: true, pre: true, hideLabel: true }] },
+    ];
+    return groups;
+  });
+  protected readonly emptyFacts = computed(() => this.allFacts().reduce((n, g) => n + g.items.filter((f) => !f.value).length, 0));
+  protected readonly factGroups = computed(() =>
+    this.showEmpty() ? this.allFacts() : this.allFacts().map((g) => ({ ...g, items: g.items.filter((f) => f.value) })),
+  );
   protected readonly title = computed(() => this.d()?.Title ?? this.row()?.Title ?? '');
   protected readonly type = computed(() => this.d()?.Type ?? this.row()?.Type ?? null);
   protected readonly status = computed(() => this.d()?.Status ?? this.row()?.Status ?? '');

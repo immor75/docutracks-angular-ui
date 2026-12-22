@@ -51,10 +51,14 @@
           class="search__input"
           type="search"
           autocomplete="off"
-          placeholder="Αναζήτηση…  ( / )"
+          placeholder="Αναζήτηση…"
+          aria-keyshortcuts="/"
           [value]="searchText()"
           (input)="onSearchInput($any($event.target).value)"
         />
+        @if (!searchText()) {
+          <kbd class="search__kbd" title="Πατήστε / για αναζήτηση" aria-hidden="true">/</kbd>
+        }
         @if (searchText()) {
           <button type="button" class="btn btn--ghost btn--icon search__clear" (click)="clearSearch()" aria-label="Καθαρισμός αναζήτησης">
             <app-icon name="close" [size]="16" />

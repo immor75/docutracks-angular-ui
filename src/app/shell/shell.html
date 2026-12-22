@@ -3,7 +3,7 @@
 <!-- As the header of FolderUI (foldercontainer): logo and module title on the left, the group in the middle, tools on the right. -->
 <header class="bar">
   <a class="brand" routerLink="/" title="Αρχική σελίδα">
-    <img class="brand__logo" src="img/docutracks-logo.png" alt="Docutracks" width="36" height="32" />
+    <img class="brand__logo" src="img/docutracks-mark.svg" alt="Docutracks" width="30" height="26" />
   </a>
   <span class="module">{{ moduleTitle() }}</span>
 
@@ -44,6 +44,9 @@
     <div id="user-menu" class="menu user-menu" popover>
       <div class="user-menu__name">{{ session.displayName() }}</div>
       <div class="user-menu__group">{{ groupName() }}</div>
+      <button type="button" class="user-menu__item" (click)="openShortcuts()">
+        <span class="user-menu__kbd" aria-hidden="true">?</span> Συντομεύσεις πληκτρολογίου
+      </button>
       <button type="button" class="user-menu__item" (click)="logout()">
         <app-icon name="logout" [size]="18" /> Αποσύνδεση
       </button>
@@ -100,3 +103,4 @@
 </nav>
 
 <app-toasts />
+<app-shortcuts-dialog />
