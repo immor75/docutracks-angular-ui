@@ -21,7 +21,7 @@ import { DOCUMENT_TYPES, DocumentAction, DocumentFile, DocumentView } from '../.
 import { errorMessage } from '../../core/http';
 import { CLASSIC, DOCUMENTS, FOLDERS } from '../../core/paths';
 import { Session } from '../../core/session';
-import { dash, fileSize, formatDate } from '../../shared/format';
+import { dash, fileSize, formatDate, statusKind } from '../../shared/format';
 import { saveBlob } from '../../shared/save-file';
 import { Toasts } from '../../ui/toasts';
 import { Icon } from '../../ui/icon';
@@ -73,6 +73,7 @@ export class DocumentDetail {
 
   protected readonly dash = dash;
   protected readonly formatDate = formatDate;
+  protected readonly statusKind = statusKind;
   protected readonly fileSize = fileSize;
   protected readonly errorMessage = errorMessage;
   protected readonly types = DOCUMENT_TYPES;

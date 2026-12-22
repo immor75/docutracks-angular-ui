@@ -10,6 +10,8 @@ import { Session } from '../../core/session';
 import { formatDate } from '../../shared/format';
 import { Pager } from '../../shared/pager';
 import { Icon } from '../../ui/icon';
+import { DateInput } from '../../ui/date-input';
+import { ScrollEdges } from '../../ui/scroll-edges';
 import { DocActionDialog } from './actions/doc-action-dialog';
 import { DocActionRunner } from './actions/doc-action-runner';
 import { MassActions } from './actions/mass-actions';
@@ -24,7 +26,7 @@ import { FolderNav } from './folder-nav';
 /** Κατάλογος εγγράφων: folders, search, period, columns, table and pages. */
 @Component({
   selector: 'app-documents-page',
-  imports: [RouterOutlet, RouterLink, Icon, FolderNav, DocumentTable, Pager, FiltersSheet, ExportDialog, DocActionDialog, SignDialog, MassActions],
+  imports: [RouterOutlet, RouterLink, Icon, DateInput, ScrollEdges, FolderNav, DocumentTable, Pager, FiltersSheet, ExportDialog, DocActionDialog, SignDialog, MassActions],
   providers: [DocumentQuery, DocumentListStore, DocActionRunner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './documents-page.html',
@@ -44,19 +46,35 @@ export class DocumentsPage {
 
   /** The category menu on the left: collapsed on wide screens (kept per viewer), a drawer on narrow ones. */
   private readonly prefs = inject(NavPrefs);
-  protected readonly navCollapsed = computed(() => this.prefs.collapsed('documents'));
   private readonly narrowQuery = matchMedia('(max-width: 1100px)');
   protected readonly narrow = signal(this.narrowQuery.matches);
+  /** Below 1440px an open item leaves no room for three panes: the menu steps aside until it closes. */
+  private readonly midQuery = matchMedia('(max-width: 1439px)');
+  private readonly mid = signal(this.midQuery.matches);
+  /** «Show the menu anyway» while an item is open; forgotten when it closes. */
+  private readonly peekNav = linkedSignal({ source: () => this.openId() !== null, computation: () => false });
+  private readonly autoCollapsed = computed(() => !this.narrow() && this.mid() && this.openId() !== null && !this.peekNav());
+  protected readonly navCollapsed = computed(() => this.prefs.collapsed('documents') || this.autoCollapsed());
   protected readonly navShown = computed(() => (this.narrow() ? this.navOpen() : !this.navCollapsed()));
 
   constructor() {
     const onChange = (e: MediaQueryListEvent) => this.narrow.set(e.matches);
+    const onMid = (e: MediaQueryListEvent) => this.mid.set(e.matches);
     this.narrowQuery.addEventListener('change', onChange);
-    inject(DestroyRef).onDestroy(() => this.narrowQuery.removeEventListener('change', onChange));
+    this.midQuery.addEventListener('change', onMid);
+    inject(DestroyRef).onDestroy(() => {
+      this.narrowQuery.removeEventListener('change', onChange);
+      this.midQuery.removeEventListener('change', onMid);
+    });
   }
 
   protected toggleNav(): void {
-    if (this.narrow()) this.navOpen.set(!this.navOpen());
+    if (this.narrow()) return this.navOpen.set(!this.navOpen());
+    const squeezed = this.mid() && this.openId() !== null;
+    if (this.navCollapsed()) {
+      if (this.prefs.collapsed('documents')) this.prefs.toggle('documents');
+      if (squeezed) this.peekNav.set(true);
+    } else if (squeezed && this.peekNav()) this.peekNav.set(false);
     else this.prefs.toggle('documents');
   }
   protected readonly runner = inject(DocActionRunner);
@@ -121,8 +139,7 @@ export class DocumentsPage {
     this.query.patch({ period });
   }
 
-  protected setDate(which: 'from' | 'to', event: Event): void {
-    const value = (event.target as HTMLInputElement).value || null;
+  protected setDate(which: 'from' | 'to', value: string | null): void {
     this.query.patch({ period: 0, [which]: value });
   }
 

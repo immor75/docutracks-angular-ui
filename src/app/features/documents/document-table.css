@@ -68,6 +68,15 @@ tbody tr.selected td { background: var(--accent-tint); }
 .c-date { color: var(--secondary); }
 .clip { display: block; max-width: 20ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Wide table: selection and Θέμα stay in view while the other columns scroll sideways. */
+@container (min-width: 761px) {
+  .c-select { position: sticky; left: 0; z-index: 1; width: 64px; min-width: 64px; box-sizing: border-box; }
+  .c-Subject { position: sticky; left: 64px; z-index: 1; }
+  th.c-select, th.c-Subject { z-index: 2; }
+  :host-context(.is-scrolled-x) .c-Subject { box-shadow: 1px 0 0 var(--shade-3), 6px 0 8px -6px rgba(0, 0, 0, 0.18); }
+  :host-context(.is-scrolled-x) tbody tr.open td.c-Subject { box-shadow: 1px 0 0 var(--shade-3), 6px 0 8px -6px rgba(0, 0, 0, 0.18); }
+}
+
 /* Narrow list (phone, or squeezed): cards from the same rows. */
 @container (max-width: 760px) {
   thead { display: none; }

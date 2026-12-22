@@ -2,7 +2,7 @@
 // Texts are the Greek resources of the Razor views (Resources/Global.el.resx); which fields
 // appear follows the view of each action (UiActions/UiViewDoc/{Code}.cshtml).
 
-import { ORG, USERS } from './lib.mjs';
+import { ORG, USERS, mockNow } from './lib.mjs';
 
 const ME = USERS[0];
 const MAX = 1000; // AppSettings.MAX_COMMENT_LENGTH
@@ -204,7 +204,7 @@ export function formFor(code, d, group) {
 /* ---------- running an action ---------- */
 
 const log = (d, Action, extra = {}) => {
-  d.log = [...(d.log ?? []), { At: new Date().toISOString(), Action, User: ME.DisplayName, Group: 'Κεντρικό Πρωτόκολλο', ...extra }];
+  d.log = [...(d.log ?? []), { At: new Date(mockNow()).toISOString(), Action, User: ME.DisplayName, Group: 'Κεντρικό Πρωτόκολλο', ...extra }];
 };
 
 /** Checks the values against the form, as the Razor views and actions do. Returns an error or null. */

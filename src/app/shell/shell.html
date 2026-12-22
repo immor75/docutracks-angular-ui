@@ -68,6 +68,7 @@
       <button type="button" class="user-menu__item" (click)="logout()">
         <app-icon name="logout" [size]="18" /> Αποσύνδεση
       </button>
+      <div class="user-menu__version">Docutracks Next</div>
     </div>
   </div>
 </header>
@@ -90,10 +91,10 @@
       </a>
     }
     <div class="rail__end">
-      <button type="button" class="rail__mini" (click)="logout()" title="Αποσύνδεση" aria-label="Αποσύνδεση">
-        <app-icon name="logout" [size]="22" />
+      <button type="button" class="rail__mini" (click)="logout()" title="Αποσύνδεση">
+        <app-icon name="logout" [size]="20" />
+        <span class="rail__mini-label">Έξοδος</span>
       </button>
-      <span class="rail__version">Next</span>
     </div>
   </nav>
 

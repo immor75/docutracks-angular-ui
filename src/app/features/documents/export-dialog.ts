@@ -43,7 +43,7 @@ import { DocumentListStore } from './document-list.store';
           <p class="error" role="alert">{{ e }}</p>
         }
         <div class="dlg__end">
-          <button type="button" class="btn btn--ghost" (click)="close()">Άκυρο</button>
+          <button type="button" class="btn" (click)="close()">Ακύρωση</button>
           <button type="submit" class="btn btn--primary" [disabled]="busy()" [attr.aria-busy]="busy()">
             {{ busy() ? 'Καταχωρίζεται…' : 'Εξαγωγή' }}
           </button>

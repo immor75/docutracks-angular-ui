@@ -26,14 +26,22 @@ export function formatDate(v: string | number | null | undefined, withTime = fal
   return d ? (withTime ? dateTimeFmt : dateFmt).format(d) : '—';
 }
 
-export type StatusKind = 'created' | 'progress' | 'archived' | 'other';
+/** Colour group of a status badge (see the status palette in styles.css). */
+export type StatusKind = 'created' | 'progress' | 'signing' | 'done' | 'returned' | 'archived' | 'other';
 
-export function statusKind(status: string | null | undefined): StatusKind {
+/**
+ * Status text → colour group. `final` (IsFinal of a document copy) puts statuses that are not
+ * recognised among the finished ones.
+ */
+export function statusKind(status: string | null | undefined, final = false): StatusKind {
   const s = (status ?? '').toLocaleLowerCase('el');
   if (s.startsWith('δημιουργ')) return 'created';
-  if (s.startsWith('σε εξέλιξη')) return 'progress';
   if (s.startsWith('αρχειοθ')) return 'archived';
-  return 'other';
+  if (s.startsWith('επιστρ') || s.startsWith('προς επιστροφ')) return 'returned';
+  if (/^(σε υπογραφ|προς υπογραφ|προς έγκρισ|στάδιο υπογραφ|υπογράφων)/.test(s)) return 'signing';
+  if (/^(τελική υπογραφ|υπογράφηκε|απαντήθ|εγκρίθ|ολοκληρ|κοινοποιήθ|διεκπεραι)/.test(s)) return 'done';
+  if (s.startsWith('σε εξέλιξη') || s.startsWith('χρεώθ') || s.startsWith('σε χρέωσ')) return 'progress';
+  return final ? 'archived' : 'other';
 }
 
 export function personName(u: { DisplayName?: string; FirstName?: string; LastName?: string } | null | undefined): string {

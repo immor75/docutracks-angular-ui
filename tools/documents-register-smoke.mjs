@@ -68,7 +68,7 @@ await step('detailed form: empty registration lists what is missing, link goes t
   await page.getByRole('button', { name: 'Καταχώριση', exact: true }).click();
   await summary().waitFor();
   const text = await summary().textContent();
-  expect(text.includes('Το πεδίο αυτό είναι υποχρεωτικό') && text.includes('Επιλέξτε ή γράψτε αποστολέα.'), 'issues ' + text);
+  expect(text.includes('Θέμα Εγγράφου: υποχρεωτικό πεδίο') && text.includes('Επιλέξτε ή γράψτε αποστολέα.') && text.includes('· Πρωτόκολλο'), 'issues ' + text);
   expect(await tab('Πρωτόκολλο').locator('.dot-err').count(), 'tab marked');
   await summary().getByRole('button', { name: 'Επιλέξτε ή γράψτε αποστολέα.' }).click();
   await page.waitForTimeout(200);
@@ -104,7 +104,7 @@ await step('Πρωτόκολλο: a new contact as sender, sender protocol and d
   await field('Sender').getByRole('button', { name: 'Νέα επαφή «Smoke Αποστολέας Α.Ε.»' }).click();
   await field('Sender').getByText('(νέα)').waitFor();
   await page.locator('#reg-SenderProtocol').fill('1234/2026');
-  await page.locator('#reg-SendDate').fill('2026-10-20');
+  await page.locator('#reg-SendDate').fill('20/10/2026');
 });
 
 await step('Είδος: a kind with special fields; the server checks them', async () => {

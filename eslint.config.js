@@ -42,6 +42,9 @@ module.exports = defineConfig([
   {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
-    rules: {},
+    rules: {
+      // <app-date-input> holds a real <input>: a label around it names that input.
+      '@angular-eslint/template/label-has-associated-control': ['error', { controlComponents: ['app-date-input'] }],
+    },
   },
 ]);

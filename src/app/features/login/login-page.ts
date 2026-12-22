@@ -1,19 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../core/http';
 import { Session } from '../../core/session';
-import { Icon } from '../../ui/icon';
 
 @Component({
   selector: 'app-login-page',
-  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="wrap">
       <form class="card" (submit)="submit($event)" aria-labelledby="login-title">
-        <span class="mark" aria-hidden="true"><app-icon name="folder" [size]="22" /></span>
-        <h1 id="login-title">Υποθέσεις</h1>
-        <p class="lead">Συνδεθείτε με τον λογαριασμό σας στο Docutracks.</p>
+        <img class="logo" src="img/docutracks-logo.png" alt="" width="55" height="49" />
+        <h1 id="login-title">Docutracks</h1>
+        <p class="lead">{{ lead() }}</p>
 
         <label class="field">
           <span>Όνομα χρήστη</span>
@@ -40,7 +38,7 @@ import { Icon } from '../../ui/icon';
       display: grid; gap: var(--s-4); width: min(380px, 100%); padding: var(--s-6);
       background: var(--white); border-radius: var(--r-lg); box-shadow: var(--shadow-1);
     }
-    .mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md); background: var(--accent); color: var(--white); }
+    .logo { display: block; }
     h1 { margin: 0; font-size: var(--fs-h2); line-height: var(--lh-h2); font-weight: 600; }
     .lead { margin: -8px 0 0; color: var(--secondary); font-size: var(--fs-small); }
     .input { min-height: 40px; }
@@ -53,6 +51,13 @@ export class LoginPage {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
 
+  /** Says where the sign-in leads, from the page that asked for it. */
+  protected readonly lead = computed(() => {
+    const to = this.returnUrl() ?? '';
+    if (to.startsWith('/documents')) return 'Συνδεθείτε για να συνεχίσετε στα Έγγραφα.';
+    if (to.startsWith('/folders')) return 'Συνδεθείτε για να συνεχίσετε στις Υποθέσεις.';
+    return 'Συνδεθείτε με τον λογαριασμό σας στο Docutracks.';
+  });
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 

@@ -129,7 +129,7 @@ await step('partial failure: the failed one stays selected and is explained', as
   await dlg().getByRole('alert').getByText('Το έγγραφο κλειδώθηκε από άλλον χρήστη.').waitFor();
   expect((await dlg().locator('.dlg__sub').textContent()).includes('«'), 'only the failed one is left');
   await page.unroute('**/services/v2/documents/action');
-  await dlg().getByRole('button', { name: 'Άκυρο' }).click();
+  await dlg().getByRole('button', { name: 'Ακύρωση' }).click();
   expect((await selectedCount()) === 1, 'failed one stays selected');
   await selbar().getByRole('button', { name: 'Καθαρισμός επιλογής' }).click();
 });

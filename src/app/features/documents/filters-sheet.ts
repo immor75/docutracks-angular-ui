@@ -6,6 +6,7 @@ import { FilterDef, FilterOption, FilterValue } from '../../core/documents-model
 import { errorMessage } from '../../core/http';
 import { OrgPicker, PickItem, flattenTree, groupKey, userKey } from '../../shared/org-picker';
 import { Icon } from '../../ui/icon';
+import { DateInput } from '../../ui/date-input';
 import { isEmptyValue } from './criteria';
 import { DocumentListStore } from './document-list.store';
 
@@ -28,7 +29,7 @@ const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleL
  */
 @Component({
   selector: 'app-filters-sheet',
-  imports: [Icon, OrgPicker],
+  imports: [Icon, OrgPicker, DateInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './filters-sheet.html',
   styleUrl: './filters-sheet.css',
@@ -135,8 +136,7 @@ export class FiltersSheet {
     return (this.draft()[def.Key] as Dates | null) ?? {};
   }
 
-  protected setDate(def: FilterDef, side: 'From' | 'To', event: Event): void {
-    const value = (event.target as HTMLInputElement).value || null;
+  protected setDate(def: FilterDef, side: 'From' | 'To', value: string | null): void {
     this.set(def, { ...this.dates(def), [side]: value });
   }
 

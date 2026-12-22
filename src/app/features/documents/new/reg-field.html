@@ -46,10 +46,12 @@
         </datalist>
       } @else {
         <details class="suggest">
-          <summary>Αποθηκευμένα θέματα</summary>
-          <ul>
+          <summary>Αποθηκευμένα θέματα <span class="suggest-n">({{ f.Suggestions!.length }})</span></summary>
+          <ul aria-label="Αποθηκευμένα θέματα">
             @for (s of f.Suggestions; track s) {
-              <li><button type="button" class="linklike" (click)="set(s)">{{ s }}</button></li>
+              <li>
+                <button type="button" class="suggest-chip" [attr.aria-pressed]="text() === s" (click)="set(s)">{{ s }}</button>
+              </li>
             }
           </ul>
         </details>
@@ -82,14 +84,13 @@
         <span class="req" aria-hidden="true">*</span><span class="sr-only">(υποχρεωτικό)</span>
       }
     </label>
-    <input
-      class="input input--short"
-      type="date"
-      [id]="id()"
+    <app-date-input
+      class="input--short"
+      [inputId]="id()"
       [value]="text()"
-      (change)="set($any($event.target).value || null)"
-      [attr.aria-invalid]="!!error() || null"
-      [attr.aria-describedby]="describedBy()"
+      (dateChange)="set($event)"
+      [invalid]="!!error()"
+      [describedBy]="describedBy()"
     />
   }
 

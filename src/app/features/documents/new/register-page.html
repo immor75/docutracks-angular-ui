@@ -50,7 +50,7 @@
           </label>
         }
         <div class="choose__end">
-          <button type="button" class="btn" (click)="cancel()">Άκυρο</button>
+          <button type="button" class="btn" (click)="cancel()">Ακύρωση</button>
           <button type="submit" class="btn btn--primary" [disabled]="chosen() === null">Επόμενο</button>
         </div>
       </form>
@@ -106,8 +106,13 @@
           @if (store.issues().length) {
             <p><strong>{{ isEdit() ? 'Οι αλλαγές δεν αποθηκεύτηκαν.' : 'Το έγγραφο δεν καταχωρίστηκε.' }}</strong> Διορθώστε:</p>
             <ul>
-              @for (i of store.issues(); track i.key) {
-                <li><button type="button" class="linklike" (click)="goTo(i.tab, i.key)">{{ i.message }}</button></li>
+              @for (i of issueLines(); track i.key) {
+                <li>
+                  <button type="button" class="linklike" (click)="goTo(i.tab, i.key)">{{ i.text }}</button>
+                  @if (i.tabLabel) {
+                    <span class="summary-tab"> · {{ i.tabLabel }}</span>
+                  }
+                </li>
               }
             </ul>
           } @else {

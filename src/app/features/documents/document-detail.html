@@ -88,12 +88,7 @@
   </h2>
   <div class="badges">
     @if (status()) {
-      <span
-        class="badge"
-        [class.badge--archived]="isFinal()"
-        [class.badge--progress]="!isFinal()"
-        >{{ status() }}</span
-      >
+      <span [class]="'badge badge--' + statusKind(status(), isFinal())">{{ status() }}</span>
     }
     @if (d()?.IsUrgent ?? row()?.IsUrgent) {
       <span class="badge badge--urgent">Επείγον</span>

@@ -97,3 +97,11 @@ export function multipart(buf, contentType) {
   }
   return { files, fields };
 }
+
+/**
+ * The mock's «today»: the data is dated around 23/10/2026, so new records run on from there,
+ * not from the machine's clock (they would fall outside «Τελευταίο έτος» otherwise).
+ */
+export const MOCK_NOW = Date.UTC(2026, 9, 23, 9);
+const STARTED = Date.now();
+export const mockNow = () => MOCK_NOW + (Date.now() - STARTED);

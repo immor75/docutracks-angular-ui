@@ -44,15 +44,16 @@ export const PAGE_SIZES = [20, 50, 100] as const;
     :host {
       display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-4);
       padding: var(--s-2) var(--s-4); border-top: 1px solid var(--shade-3); background: var(--white);
-      font-size: var(--fs-small);
+      font-size: var(--fs-small); container-type: inline-size;
     }
-    .range { margin: 0; flex: 1; color: var(--secondary); }
+    .range { margin: 0; flex: 1; color: var(--secondary); white-space: nowrap; }
     .range strong { color: var(--body); font-weight: 600; }
     .size { display: flex; align-items: center; gap: var(--s-2); color: var(--secondary); }
     .size .input { min-height: 32px; }
     .pages { display: flex; align-items: center; gap: 2px; }
     .of { padding: 0 var(--s-2); white-space: nowrap; }
     @media (max-width: 520px) { .size { display: none; } }
+    @container (max-width: 470px) { .size { display: none; } }
   `,
 })
 export class Pager {

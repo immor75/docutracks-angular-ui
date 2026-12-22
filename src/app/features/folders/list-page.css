@@ -29,6 +29,9 @@
   position: relative; display: flex; align-items: center; flex: 1; min-width: 220px;
   border: 1px solid var(--shade-4); border-radius: var(--r-md); background: var(--white);
 }
+/* With a case open beside it the list is narrow: search gets a row of its own. */
+.layout.has-detail .toolbar .search { order: 10; flex-basis: 100%; }
+.layout.has-detail .toolbar .title { flex: 1; max-width: none; }
 .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .search__type {
   height: 34px; border: 0; border-right: 1px solid var(--shade-3); background: transparent;

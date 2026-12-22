@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { DocumentsApi } from '../../core/documents-api';
 import { DOCUMENT_TYPES, DocumentColumn, DocumentRow, DocumentTypeId } from '../../core/documents-models';
 import { Session } from '../../core/session';
-import { dash, formatDate } from '../../shared/format';
+import { dash, formatDate, statusKind } from '../../shared/format';
 import { Icon, IconName } from '../../ui/icon';
 import { DocumentListStore } from './document-list.store';
 import { DocumentQuery } from './document-query';
@@ -33,6 +33,7 @@ export class DocumentTable {
 
   protected readonly dash = dash;
   protected readonly formatDate = formatDate;
+  protected readonly statusKind = statusKind;
   protected readonly types = DOCUMENT_TYPES;
   protected readonly typeIcon = TYPE_ICON;
   protected readonly skeletonRows = Array.from({ length: 8 }, (_, i) => i);

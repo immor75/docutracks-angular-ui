@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
 import { Icon } from '../../ui/icon';
+import { DateInput } from '../../ui/date-input';
 import { FolderQuery, STATUSES } from './folder-query';
 
 interface Draft {
@@ -17,7 +18,7 @@ interface Draft {
  */
 @Component({
   selector: 'app-filters-panel',
-  imports: [Icon],
+  imports: [Icon, DateInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #panel id="filters-panel" popover class="panel" role="dialog" aria-labelledby="filters-title" (toggle)="onToggle($event)">
@@ -44,11 +45,11 @@ interface Draft {
           <div class="dates">
             <label class="field">
               <span>Από</span>
-              <input class="input" type="date" [value]="draft().from ?? ''" [max]="draft().to ?? ''" (change)="setDate('from', $event)" />
+              <app-date-input [value]="draft().from" [max]="draft().to" (dateChange)="setDate('from', $event)" />
             </label>
             <label class="field">
               <span>Έως</span>
-              <input class="input" type="date" [value]="draft().to ?? ''" [min]="draft().from ?? ''" (change)="setDate('to', $event)" />
+              <app-date-input [value]="draft().to" [min]="draft().from" (dateChange)="setDate('to', $event)" />
             </label>
           </div>
         </fieldset>
@@ -116,8 +117,7 @@ export class FiltersPanel {
     }));
   }
 
-  protected setDate(key: 'from' | 'to', event: Event): void {
-    const value = (event.target as HTMLInputElement).value || null;
+  protected setDate(key: 'from' | 'to', value: string | null): void {
     this.draft.update((d) => ({ ...d, [key]: value }));
   }
 

@@ -116,6 +116,21 @@ export class RegisterPage {
     this.store.tabs().map((t) => ({ ...t, fields: this.store.fields().filter((f) => f.Tab === t.Key) })).filter((g) => g.fields.length),
   );
   protected readonly tabIssues = computed(() => new Set(this.store.issues().map((i) => i.tab)));
+  /** Error summary lines that name the field (and its tab in the detailed form), not only the message. */
+  protected readonly issueLines = computed(() => {
+    const fields = new Map((this.store.f()?.Fields ?? []).map((f) => [f.Key, f.Label]));
+    const tabs = new Map((this.store.f()?.Tabs ?? []).map((t) => [t.Key, t.Label]));
+    const brief = this.store.brief();
+    return this.store.issues().map((i) => {
+      const label = (fields.get(i.key) ?? '').trim();
+      const msg = i.message.trim();
+      const generic = /^το πεδίο αυτό είναι υποχρεωτικό\.?$/i.test(msg);
+      const named = !label || msg.toLocaleLowerCase('el').includes(label.toLocaleLowerCase('el').slice(0, 5));
+      const text = generic && label ? `${label}: υποχρεωτικό πεδίο` : named ? msg : `${label}: ${msg}`;
+      const tab = !brief ? tabs.get(i.tab) : undefined;
+      return { ...i, text, tab: i.tab, tabLabel: tab && tab !== label ? tab : null };
+    });
+  });
   protected readonly leaving = signal<((ok: boolean) => void) | null>(null);
 
   constructor() {

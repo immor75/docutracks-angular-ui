@@ -158,9 +158,20 @@ a { color: var(--accent-dark); }
   font-size: var(--fs-tiny); line-height: var(--lh-tiny); font-weight: 500;
   background: var(--shade-2); color: var(--shade-7); white-space: nowrap;
 }
+/* Status palette, by meaning, the same in every section; text ≥ 5.3:1 on its background. */
 .badge--created { background: #e8f1fb; color: #2f5e94; }
-.badge--progress { background: var(--accent-tint-strong); color: var(--accent-darker); }
+.badge--progress { background: #fff4e0; color: #8a5300; }
+.badge--signing { background: #f1ebfb; color: #5b3a9a; }
+.badge--done { background: #e6f5ea; color: #1d6b2c; }
+.badge--returned { background: #fdecea; color: #a8321f; }
 .badge--archived { background: var(--shade-2); color: var(--shade-6); }
+
+/* Fade over the right edge of a sideways-scrolling area (ScrollEdges). */
+.scroll-fade {
+  position: absolute; z-index: 3; width: 32px; pointer-events: none;
+  background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.9) 60%),
+    linear-gradient(to right, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.08));
+}
 
 /* Skeleton */
 .skel {

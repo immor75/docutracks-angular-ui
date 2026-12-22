@@ -3,7 +3,7 @@
 // test-new on 23/10/2026. The data are generated with their own seed, so that adding them
 // does not change the folders mock.
 
-import { USERS, fail, json, multipart, norm } from './lib.mjs';
+import { MOCK_NOW, USERS, fail, json, multipart, mockNow, norm } from './lib.mjs';
 import { FILTERS, criteriaMatch, enrich } from './documents-filters.mjs';
 import { zip } from './zip.mjs';
 import {
@@ -20,7 +20,7 @@ const pick = (a) => a[Math.floor(rnd() * a.length)];
 const chance = (p) => rnd() < p;
 
 const DAY = 86400000;
-const NOW = Date.UTC(2026, 9, 23, 9);
+const NOW = MOCK_NOW;
 const iso = (t) => new Date(t).toISOString();
 const ymd = (t) => new Date(t).toISOString().slice(0, 10);
 const ME = USERS[0].DisplayName;
@@ -319,7 +319,7 @@ let nextFileId = 9_000_000;
 /** A document registered through «Νέο έγγραφο» (phase 8), shaped like the generated ones. */
 function registerDocument(group, values, brief, type = 1, src = null, mode = null) {
   const { kindLabel, sender, files, recipients } = describeRegistration(values);
-  const now = Date.now();
+  const now = mockNow();
   const year = new Date(now).getUTCFullYear();
   const names = (v) => (Array.isArray(v) ? v : []).map((x) => x.Name).filter(Boolean);
   const d = {
@@ -402,7 +402,7 @@ function editDocument(d, sent) {
     related: (values.Related ?? []).map((r) => ({ id: r.Id, relation: d.related?.find((x) => x.id === r.Id)?.relation ?? 'Σχετικό' })),
     registered: { values, brief: false },
   });
-  d.log = [...(d.log ?? []), { At: new Date().toISOString(), Action: 'Επεξεργασία', User: USERS[0].DisplayName, Group: 'Κεντρικό Πρωτόκολλο' }];
+  d.log = [...(d.log ?? []), { At: new Date(mockNow()).toISOString(), Action: 'Επεξεργασία', User: USERS[0].DisplayName, Group: 'Κεντρικό Πρωτόκολλο' }];
   return d;
 }
 

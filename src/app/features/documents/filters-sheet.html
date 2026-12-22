@@ -114,22 +114,18 @@
                       <div class="dates">
                         <label class="field">
                           <span>Από</span>
-                          <input
-                            class="input"
-                            type="date"
-                            [value]="dates(def).From ?? ''"
-                            [max]="dates(def).To ?? ''"
-                            (change)="setDate(def, 'From', $event)"
+                          <app-date-input
+                            [value]="dates(def).From"
+                            [max]="dates(def).To"
+                            (dateChange)="setDate(def, 'From', $event)"
                           />
                         </label>
                         <label class="field">
                           <span>Έως</span>
-                          <input
-                            class="input"
-                            type="date"
-                            [value]="dates(def).To ?? ''"
-                            [min]="dates(def).From ?? ''"
-                            (change)="setDate(def, 'To', $event)"
+                          <app-date-input
+                            [value]="dates(def).To"
+                            [min]="dates(def).From"
+                            (dateChange)="setDate(def, 'To', $event)"
                           />
                         </label>
                       </div>

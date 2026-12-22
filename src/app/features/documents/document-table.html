@@ -174,12 +174,7 @@
               }
               @case ('CopyStatus') {
                 <td [attr.data-label]="col.Label">
-                  <span
-                    class="badge"
-                    [class.badge--archived]="row.IsFinal"
-                    [class.badge--progress]="!row.IsFinal"
-                    >{{ row.Status }}</span
-                  >
+                  <span [class]="'badge badge--' + statusKind(row.Status, row.IsFinal)">{{ row.Status }}</span>
                 </td>
               }
               @default {

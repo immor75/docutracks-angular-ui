@@ -126,21 +126,11 @@
       @if (store.period() === 0) {
         <label class="date">
           <span>Από</span>
-          <input
-            class="input"
-            type="date"
-            [value]="query.state().from ?? ''"
-            (change)="setDate('from', $event)"
-          />
+          <app-date-input [value]="query.state().from" [max]="query.state().to" (dateChange)="setDate('from', $event)" />
         </label>
         <label class="date">
           <span>Έως</span>
-          <input
-            class="input"
-            type="date"
-            [value]="query.state().to ?? ''"
-            (change)="setDate('to', $event)"
-          />
+          <app-date-input [value]="query.state().to" [min]="query.state().from" (dateChange)="setDate('to', $event)" />
         </label>
       }
       <span id="period-text" class="period-text">{{ periodText() }}</span>
@@ -224,7 +214,7 @@
       </div>
     }
 
-    <div class="scroll" tabindex="-1">
+    <div class="scroll" tabindex="-1" appScrollEdges>
       @if (store.filters.error()) {
         <div class="state" role="alert">
           <app-icon name="alert" [size]="32" />

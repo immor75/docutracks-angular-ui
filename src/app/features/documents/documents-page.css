@@ -25,7 +25,7 @@
 }
 .scrim { display: none; }
 
-.content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.content { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
 .toolbar { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-4); flex-wrap: wrap; }
 .heading { display: flex; flex-direction: column; min-width: 0; max-width: 40%; margin-right: var(--s-2); }
@@ -50,6 +50,10 @@
 .search__input:focus { outline: none; }
 .search__input::-webkit-search-cancel-button { display: none; }
 .search__clear { width: 30px; min-height: 30px; margin-right: 2px; }
+
+/* With a document open beside it the list is narrow: search gets a row of its own. */
+.layout.has-detail .toolbar .search { order: 10; flex-basis: 100%; }
+.layout.has-detail .toolbar .heading { flex: 1; max-width: none; }
 
 .scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--s-4) var(--s-4); outline: none; }
 

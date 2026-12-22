@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Icon } from '../../../ui/icon';
+import { DateInput } from '../../../ui/date-input';
 import { PickItem } from '../../../shared/org-picker';
 import { personName } from '../../../shared/format';
 import { FolderDeadline, FolderEnergia, FolderMartiras, OrgUserLite } from '../editor-models';
@@ -38,7 +39,7 @@ export class ParticularsTab {
 /** Ένδικα μέσα: διοικητικό και ποινικό σκέλος, με μάρτυρες (folder-appeals του FolderUI). */
 @Component({
   selector: 'app-appeals-tab',
-  imports: [Icon, PeoplePicker],
+  imports: [Icon, PeoplePicker, DateInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let f = store.draft()!;
@@ -50,14 +51,14 @@ export class ParticularsTab {
         <div class="cols">
           @if (side.piniko) {
             <label class="field"><span>Ημ/νία δικασίμου</span>
-              <input class="input" type="date" [value]="toInputDate(f.PinikDikasimosDate, false)" (change)="store.patch({ PinikDikasimosDate: fromDate($any($event.target).value) })" />
+              <app-date-input [value]="toInputDate(f.PinikDikasimosDate, false)" (dateChange)="store.patch({ PinikDikasimosDate: fromDate($event ?? '') })" />
             </label>
             <label class="field"><span>Ημ/νία προανάκρισης</span>
-              <input class="input" type="date" [value]="toInputDate(f.PinikProanakrisiDate, false)" (change)="store.patch({ PinikProanakrisiDate: fromDate($any($event.target).value) })" />
+              <app-date-input [value]="toInputDate(f.PinikProanakrisiDate, false)" (dateChange)="store.patch({ PinikProanakrisiDate: fromDate($event ?? '') })" />
             </label>
           } @else {
             <label class="field"><span>Ημ/νία δικασίμου</span>
-              <input class="input" type="date" [value]="toInputDate(f.DioikDikasimosDate, false)" (change)="store.patch({ DioikDikasimosDate: fromDate($any($event.target).value) })" />
+              <app-date-input [value]="toInputDate(f.DioikDikasimosDate, false)" (dateChange)="store.patch({ DioikDikasimosDate: fromDate($event ?? '') })" />
             </label>
             <label class="field"><span>Πρόστιμο (€)</span>
               <input class="input" type="number" min="0" step="0.01" inputmode="decimal" [value]="f.DioikProstimo ?? ''" (input)="store.patch({ DioikProstimo: $any($event.target).value === '' ? null : +$any($event.target).value })" />
@@ -134,7 +135,7 @@ export class AppealsTab {
 /** Προθεσμίες με παραλήπτες ειδοποίησης (folder-deadlines του FolderUI). */
 @Component({
   selector: 'app-deadlines-tab',
-  imports: [Icon, PeoplePicker],
+  imports: [Icon, PeoplePicker, DateInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="block__head">
@@ -149,10 +150,10 @@ export class AppealsTab {
         </div>
         <div class="cols">
           <label class="field"><span>Προθεσμία <abbr title="υποχρεωτικό">*</abbr></span>
-            <input class="input" type="date" [value]="toInputDate(dl.Deadline, false)" (change)="set(i, { Deadline: fromDate($any($event.target).value) })" />
+            <app-date-input [value]="toInputDate(dl.Deadline, false)" (dateChange)="set(i, { Deadline: fromDate($event ?? '') })" />
           </label>
           <label class="field"><span>Ημ/νία αποστολής ειδοποίησης</span>
-            <input class="input" type="date" [value]="toInputDate(dl.SendDate, false)" (change)="set(i, { SendDate: fromDate($any($event.target).value) })" />
+            <app-date-input [value]="toInputDate(dl.SendDate, false)" (dateChange)="set(i, { SendDate: fromDate($event ?? '') })" />
           </label>
         </div>
         <label class="field"><span>Μήνυμα</span>
@@ -230,7 +231,7 @@ export class DeadlinesTab {
 /** Ενέργειες (FolderEnergies): «Καταχώριση ενεργειών» του ιστορικού στο FolderUI. */
 @Component({
   selector: 'app-energies-tab',
-  imports: [Icon, PeoplePicker],
+  imports: [Icon, PeoplePicker, DateInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="block__head">
@@ -253,7 +254,7 @@ export class DeadlinesTab {
             </select>
           </label>
           <label class="field"><span>Ημ/νία εκτέλεσης <abbr title="υποχρεωτικό">*</abbr></span>
-            <input class="input" type="date" [value]="toInputDate(e.EnergiaDate, false)" (change)="setDate(i, $any($event.target).value)" />
+            <app-date-input [value]="toInputDate(e.EnergiaDate, false)" (dateChange)="setDate(i, $event ?? '')" />
           </label>
           <div class="field">
             <span>Υπεύθυνος</span>

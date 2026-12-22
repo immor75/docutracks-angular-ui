@@ -117,7 +117,7 @@ await step('period «Όλα» widens the list, custom dates narrow it', async ()
   expect(all > before, `all ${all} <= ${before}`);
   await page.selectOption('.period select', { label: 'Προσαρμοσμένο' });
   await page.waitForURL(/pr=0/);
-  await page.locator('.date input').first().fill('2026-10-01');
+  await page.locator('.date input').first().fill('01/10/2026');
   await page.locator('.date input').first().dispatchEvent('change');
   await page.waitForURL(/from=2026-10-01/);
   await settled();

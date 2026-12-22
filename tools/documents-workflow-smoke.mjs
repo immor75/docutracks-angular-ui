@@ -251,7 +251,7 @@ await step('phone: the dialog is full screen', async () => {
   expect(box && box.width >= 389 && box.height >= 840, `box ${box?.width}x${box?.height}`);
   await page.screenshot({ path: `${OUT}/w4-phone.png` });
   await axe('phone dialog');
-  await dlg().getByRole('button', { name: 'Άκυρο' }).click();
+  await dlg().getByRole('button', { name: 'Ακύρωση' }).click();
   await dlg().waitFor({ state: 'hidden' });
 });
 

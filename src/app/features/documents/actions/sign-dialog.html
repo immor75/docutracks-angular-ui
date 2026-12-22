@@ -175,7 +175,7 @@
       </div>
 
       <footer class="dlg__foot">
-        <button type="button" class="btn btn--ghost" (click)="cancel()" [disabled]="busy()">Άκυρο</button>
+        <button type="button" class="btn" (click)="cancel()" [disabled]="busy()">Ακύρωση</button>
         @if (f()?.Classic || usb()) {
           @if (classicHref(); as href) {
             <a class="btn btn--primary" [href]="href"><app-icon name="external" [size]="18" /> Άνοιγμα στο κλασικό UI</a>

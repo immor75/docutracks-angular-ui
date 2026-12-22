@@ -66,19 +66,35 @@ export class FolderListPage {
 
   /** The category menu on the left: collapsed on wide screens (kept per viewer), a drawer on narrow ones. */
   private readonly prefs = inject(NavPrefs);
-  protected readonly navCollapsed = computed(() => this.prefs.collapsed('folders'));
   private readonly narrowQuery = matchMedia('(max-width: 1100px)');
   protected readonly narrow = signal(this.narrowQuery.matches);
+  /** Below 1440px an open item leaves no room for three panes: the menu steps aside until it closes. */
+  private readonly midQuery = matchMedia('(max-width: 1439px)');
+  private readonly mid = signal(this.midQuery.matches);
+  /** «Show the menu anyway» while an item is open; forgotten when it closes. */
+  private readonly peekNav = linkedSignal({ source: () => this.openId() !== null, computation: () => false });
+  private readonly autoCollapsed = computed(() => !this.narrow() && this.mid() && this.openId() !== null && !this.peekNav());
+  protected readonly navCollapsed = computed(() => this.prefs.collapsed('folders') || this.autoCollapsed());
   protected readonly navShown = computed(() => (this.narrow() ? this.navOpen() : !this.navCollapsed()));
 
   constructor() {
     const onChange = (e: MediaQueryListEvent) => this.narrow.set(e.matches);
+    const onMid = (e: MediaQueryListEvent) => this.mid.set(e.matches);
     this.narrowQuery.addEventListener('change', onChange);
-    inject(DestroyRef).onDestroy(() => this.narrowQuery.removeEventListener('change', onChange));
+    this.midQuery.addEventListener('change', onMid);
+    inject(DestroyRef).onDestroy(() => {
+      this.narrowQuery.removeEventListener('change', onChange);
+      this.midQuery.removeEventListener('change', onMid);
+    });
   }
 
   protected toggleNav(): void {
-    if (this.narrow()) this.navOpen.set(!this.navOpen());
+    if (this.narrow()) return this.navOpen.set(!this.navOpen());
+    const squeezed = this.mid() && this.openId() !== null;
+    if (this.navCollapsed()) {
+      if (this.prefs.collapsed('folders')) this.prefs.toggle('folders');
+      if (squeezed) this.peekNav.set(true);
+    } else if (squeezed && this.peekNav()) this.peekNav.set(false);
     else this.prefs.toggle('folders');
   }
 

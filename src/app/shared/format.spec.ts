@@ -19,6 +19,12 @@ describe('format helpers', () => {
     expect(statusKind('Δημιουργήθηκε')).toBe('created');
     expect(statusKind('Σε εξέλιξη - Αίτηση για άδεια')).toBe('progress');
     expect(statusKind('Αρχειοθετήθηκε')).toBe('archived');
+    expect(statusKind('Χρεώθηκε')).toBe('progress');
+    expect(statusKind('Σε υπογραφή')).toBe('signing');
+    expect(statusKind('Τελική υπογραφή')).toBe('done');
+    expect(statusKind('Απαντήθηκε')).toBe('done');
+    expect(statusKind('Επιστράφηκε')).toBe('returned');
+    expect(statusKind('Κάτι άλλο', true)).toBe('archived');
     expect(statusKind(undefined)).toBe('other');
   });
 

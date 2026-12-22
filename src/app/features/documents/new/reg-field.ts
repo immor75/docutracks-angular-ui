@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, forwardRef, inject, input, output } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { map, of } from 'rxjs';
+import { DateInput } from '../../../ui/date-input';
 import {
   ContactValue,
   PersonValue,
@@ -41,7 +42,7 @@ function selectable(nodes: TreeOption[], out = new Set<number>()): Set<number> {
  */
 @Component({
   selector: 'app-reg-field',
-  imports: [OrgPicker, ThematicPicker, FilesField, LookupField, FormioForm, SignatureChain, forwardRef(() => MetaClassForm)],
+  imports: [OrgPicker, ThematicPicker, DateInput, FilesField, LookupField, FormioForm, SignatureChain, forwardRef(() => MetaClassForm)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reg-field.html',
   styleUrl: './reg-field.css',
