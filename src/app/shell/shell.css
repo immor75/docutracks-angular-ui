@@ -25,8 +25,6 @@
 .brand:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-md); }
 .module { font-size: var(--fs-h4); line-height: var(--lh-h4); font-weight: 500; color: var(--accent-darker); white-space: nowrap; }
 
-/* Section tabs at the bottom: only on phones, where the rail is hidden. */
-.tabbar { display: none; }
 
 .bar__group {
   position: absolute; left: 50%; transform: translateX(-50%);
@@ -118,20 +116,4 @@
   .module { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bar__group { flex: none; }
   .tool { display: none; }
-  .tabbar {
-    display: flex; flex: none; height: var(--tabbar-h); padding-bottom: env(safe-area-inset-bottom, 0px);
-    border-top: 1px solid var(--shade-3); background: var(--white);
-  }
-  .tabbar__link {
-    position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    color: var(--secondary); text-decoration: none; font-size: var(--fs-tiny); line-height: var(--lh-tiny);
-  }
-  .tabbar__link[data-mod='documents'] { --mod: #366aa9; }
-  .tabbar__link[data-mod='folders'] { --mod: #0b7a72; }
-  .tabbar__link[data-mod='home'] { --mod: #4b5568; }
-  .tabbar__link--active { color: var(--mod); font-weight: 600; }
-  .tabbar__link--active::before {
-    content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--mod);
-  }
-  .tabbar__link:focus-visible { outline: none; box-shadow: inset var(--focus); }
 }

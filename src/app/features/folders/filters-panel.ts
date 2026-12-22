@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, linkedSignal, viewChild } from '@angular/core';
 import { Icon } from '../../ui/icon';
 import { DateInput } from '../../ui/date-input';
 import { FolderQuery, STATUSES } from './folder-query';
@@ -71,8 +71,8 @@ interface Draft {
         </fieldset>
 
         <footer>
-          <button type="button" class="btn btn--ghost" (click)="reset()">Καθαρισμός</button>
-          <button type="submit" class="btn btn--primary">Εφαρμογή</button>
+          <button type="button" class="btn btn--ghost" (click)="reset()" [disabled]="!draftCount()">Καθαρισμός όλων</button>
+          <button type="submit" class="btn btn--primary">Εφαρμογή{{ draftCount() ? ' (' + draftCount() + ')' : '' }}</button>
         </footer>
       </form>
     </div>
@@ -125,6 +125,12 @@ export class FiltersPanel {
     const value = (event.target as HTMLInputElement).checked;
     this.draft.update((d) => ({ ...d, [key]: value }));
   }
+
+  /** Filters set in the panel, as the documents' filters count them. */
+  protected readonly draftCount = computed(() => {
+    const d = this.draft();
+    return (d.statuses.length ? 1 : 0) + (d.from || d.to ? 1 : 0) + [d.shared, d.unassigned, d.unread].filter(Boolean).length;
+  });
 
   protected reset(): void {
     this.draft.set({ statuses: [], from: null, to: null, shared: false, unassigned: false, unread: false });

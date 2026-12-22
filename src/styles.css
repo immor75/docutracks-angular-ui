@@ -202,6 +202,27 @@ a { color: var(--accent-dark); }
 }
 @media (hover: none) { .search__kbd { display: none; } }
 
+/* The shell's section tabs: only on phones, at the bottom (kept here, out of the shell's style budget). */
+app-shell .tabbar { display: none; }
+@media (max-width: 640px) {
+  app-shell .tabbar {
+    display: flex; flex: none; height: var(--tabbar-h); padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--shade-3); background: var(--white);
+  }
+  app-shell .tabbar__link {
+    position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--secondary); text-decoration: none; font-size: var(--fs-tiny); line-height: var(--lh-tiny);
+  }
+  app-shell .tabbar__link[data-mod='documents'] { --mod: #366aa9; }
+  app-shell .tabbar__link[data-mod='folders'] { --mod: #0b7a72; }
+  app-shell .tabbar__link[data-mod='home'] { --mod: #4b5568; }
+  app-shell .tabbar__link--active { color: var(--mod); font-weight: 600; }
+  app-shell .tabbar__link--active::before {
+    content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--mod);
+  }
+  app-shell .tabbar__link:focus-visible { outline: none; box-shadow: inset var(--focus); }
+}
+
 /* Small loading ring. */
 .ring { flex: none; width: 16px; height: 16px; border: 2px solid var(--shade-4); border-right-color: var(--accent); border-radius: 50%; animation: ring 0.8s linear infinite; }
 @keyframes ring { to { transform: rotate(360deg); } }

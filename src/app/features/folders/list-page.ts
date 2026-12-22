@@ -30,6 +30,7 @@ import { formatDate } from '../../shared/format';
 import { Pager } from '../../shared/pager';
 import { TypeNav } from './type-nav';
 import { FOLDERS, openFolderId } from '../../core/paths';
+import { ScrollEdges } from '../../ui/scroll-edges';
 
 interface Chip {
   id: string;
@@ -39,7 +40,7 @@ interface Chip {
 
 @Component({
   selector: 'app-folder-list-page',
-  imports: [RouterOutlet, Icon, TypeNav, FolderTable, Pager, FiltersPanel, ActionMenu, ActionDialog],
+  imports: [RouterOutlet, Icon, TypeNav, FolderTable, Pager, FiltersPanel, ActionMenu, ActionDialog, ScrollEdges],
   providers: [FolderQuery, FolderListStore, ActionRunner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './list-page.html',

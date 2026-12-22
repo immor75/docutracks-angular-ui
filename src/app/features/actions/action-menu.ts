@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { UiAction } from '../../core/models';
 import { Icon, IconName } from '../../ui/icon';
 import { specFor } from './action-catalog';
@@ -23,6 +23,23 @@ const ICON: Record<string, IconName> = {
   [P + 'ViewHist']: 'clock',
   [P + 'Edit']: 'edit',
   [P + 'New']: 'plus',
+};
+
+/** Sections of the menu, in this order (as «Περισσότερα» of a document); classic-only actions last. */
+type Section = 'move' | 'create' | 'state' | 'view' | 'other' | 'classic';
+const SECTIONS: { key: Section; label: string }[] = [
+  { key: 'move', label: 'Διακίνηση' },
+  { key: 'create', label: 'Δημιουργία' },
+  { key: 'state', label: 'Κατάσταση' },
+  { key: 'view', label: 'Προβολή' },
+  { key: 'other', label: 'Άλλες' },
+  { key: 'classic', label: 'Στο κλασικό UI' },
+];
+const SECTION: Record<string, Section> = {
+  Assign: 'move', Send: 'move', Return: 'move', TakeOwnership: 'move', Share: 'move', ShareUser: 'move', ReturnMyShare: 'move',
+  New: 'create', Clone: 'create', ChangeType: 'create',
+  Archive: 'state', UnArchive: 'state', Delete: 'state',
+  ViewHist: 'view', MassivePrint: 'view', Edit: 'view',
 };
 
 let seq = 0;
@@ -58,22 +75,56 @@ let seq = 0;
           <span>Περισσότερα</span>
         }
       </button>
-      <div #menu [id]="menuId" tabindex="-1" popover class="menu" role="menu" aria-label="Ενέργειες" (toggle)="onToggle($event)" (keydown)="menuKey($event)">
-        @for (a of rest(); track a.UiActionCode) {
-          <button
-            type="button"
-            role="menuitem"
-            [attr.aria-disabled]="!a.CanExecute || null"
-            [attr.title]="a.CanExecute ? null : a.ValidationMessage || 'Δεν είναι διαθέσιμη τώρα'"
-            (click)="pick(a)"
-          >
-            <app-icon [name]="icon(a)" [size]="18" />
-            <span>{{ a.UiActionName }}</span>
-            @if (isClassic(a)) {
-              <app-icon name="external" [size]="14" class="ext" />
-              <span class="sr-only">(ανοίγει το κλασικό UI)</span>
-            }
-          </button>
+      <div #menu [id]="menuId" tabindex="-1" popover class="menu" (toggle)="onToggle($event)" (keydown)="menuKey($event)">
+        @if (runnable().length > 9) {
+          <div class="find-row">
+            <app-icon name="search" [size]="16" />
+            <input
+              type="search"
+              class="find"
+              placeholder="Αναζήτηση ενέργειας…"
+              aria-label="Αναζήτηση ενέργειας"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+              (keydown)="findKey($event)"
+            />
+          </div>
+        }
+        <div role="menu" aria-label="Ενέργειες">
+          @for (g of groups(); track g.key) {
+            <div role="group" [attr.aria-labelledby]="menuId + '-' + g.key">
+              <p class="title" role="presentation" [id]="menuId + '-' + g.key">{{ g.label }}</p>
+              @for (a of g.items; track a.UiActionCode) {
+                <button type="button" role="menuitem" (click)="pick(a)">
+                  <app-icon [name]="icon(a)" [size]="18" />
+                  <span>{{ a.UiActionName }}</span>
+                  @if (isClassic(a)) {
+                    <app-icon name="external" [size]="14" class="ext" />
+                    <span class="sr-only">(ανοίγει το κλασικό UI)</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+          @if (off().length && !query()) {
+            <div role="group" aria-label="Μη διαθέσιμες τώρα" class="off">
+              <button type="button" role="menuitem" class="off__toggle" [attr.aria-expanded]="offOpen()" (click)="offOpen.set(!offOpen())">
+                <span class="chev" aria-hidden="true"></span> Μη διαθέσιμες τώρα ({{ off().length }})
+              </button>
+              @for (a of off(); track a.UiActionCode) {
+                <div role="menuitem" class="item--off" aria-disabled="true" tabindex="-1" [hidden]="!offOpen()">
+                  <app-icon [name]="icon(a)" [size]="18" />
+                  <span>
+                    {{ a.UiActionName }}
+                    <small>{{ a.ValidationMessage || 'Δεν είναι διαθέσιμη τώρα.' }}</small>
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (query() && !groups().length) {
+          <p class="empty" role="status">Καμία ενέργεια για «{{ query() }}».</p>
         }
       </div>
     }
@@ -91,8 +142,23 @@ let seq = 0;
     }
     .menu button:hover, .menu button:focus-visible { background: var(--hover); box-shadow: none; }
     .menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .menu button[aria-disabled] { color: var(--shade-6); cursor: default; }
     .menu button span { flex: 1; }
+    .title { margin: var(--s-2) var(--s-3) var(--s-1); font-size: var(--fs-tiny); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secondary); }
+    .find-row {
+      position: sticky; top: calc(-1 * var(--s-1)); z-index: 1; display: flex; align-items: center; gap: var(--s-2);
+      margin: calc(-1 * var(--s-1)) calc(-1 * var(--s-1)) var(--s-1); padding: var(--s-2) var(--s-3);
+      border-bottom: 1px solid var(--shade-2); background: var(--white); color: var(--secondary);
+    }
+    .find { flex: 1; min-width: 0; height: 30px; border: 0; background: transparent; font: inherit; font-size: var(--fs-small); color: var(--body); }
+    .find:focus { outline: none; }
+    .empty { margin: var(--s-3); font-size: var(--fs-small); color: var(--secondary); }
+    .off { margin-top: var(--s-1); border-top: 1px solid var(--shade-2); }
+    .menu .off__toggle { font-size: var(--fs-tiny); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secondary); }
+    .chev { flex: none !important; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform 0.12s; }
+    .off__toggle[aria-expanded='true'] .chev { transform: rotate(45deg); }
+    .item--off { display: flex; align-items: flex-start; gap: var(--s-2); padding: var(--s-2) var(--s-3); color: var(--shade-6); font-size: var(--fs-small); }
+    .item--off app-icon { margin-top: 1px; }
+    .item--off small { display: block; margin-top: 2px; font-size: var(--fs-tiny); color: var(--secondary); }
     .ext { color: var(--shade-6); }
     @media (max-width: 560px) { .hide-sm { display: none; } }
   `,
@@ -122,6 +188,25 @@ export class ActionMenu {
     const rest = this.usable().filter((a) => !shown.has(a.UiActionCode));
     return [...rest.filter((a) => a.CanExecute), ...rest.filter((a) => !a.CanExecute)];
   });
+  protected readonly runnable = computed(() => this.rest().filter((a) => a.CanExecute));
+  protected readonly off = computed(() => this.rest().filter((a) => !a.CanExecute));
+  protected readonly query = signal('');
+  protected readonly offOpen = signal(false);
+  /** The runnable actions of the menu in sections, filtered by the search box. */
+  protected readonly groups = computed(() => {
+    const q = this.query().trim().toLocaleLowerCase('el');
+    const items = this.runnable().filter((a) => !q || a.UiActionName.toLocaleLowerCase('el').includes(q));
+    const sectionOf = (a: UiAction): Section =>
+      this.isClassic(a) ? 'classic' : (SECTION[a.UiActionCode.replace(/^.*_Ui/, '')] ?? 'other');
+    return SECTIONS.map((s) => ({ ...s, items: items.filter((a) => sectionOf(a) === s.key) })).filter((g) => g.items.length);
+  });
+
+  /** In the search box: Enter runs the first match. */
+  protected findKey(event: KeyboardEvent): void {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    this.menu()?.nativeElement.querySelector<HTMLElement>('button[role=menuitem]:not(.off__toggle)')?.click();
+  }
 
   protected icon(a: UiAction): IconName {
     return ICON[a.UiActionCode] ?? (this.isClassic(a) ? 'external' : 'folder');
@@ -149,11 +234,13 @@ export class ActionMenu {
     const below = r.bottom + 4 + h <= window.innerHeight - 8;
     menu.style.left = `${left}px`;
     menu.style.top = `${below ? r.bottom + 4 : Math.max(8, r.top - 4 - h)}px`;
-    menu.querySelector<HTMLElement>('[role=menuitem]:not([aria-disabled])')?.focus();
+    this.query.set('');
+    (menu.querySelector<HTMLElement>('.find') ?? menu.querySelector<HTMLElement>('[role=menuitem]:not([aria-disabled])'))?.focus();
   }
 
   protected menuKey(event: KeyboardEvent): void {
-    const items = [...(this.menu()?.nativeElement.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
+    if ((event.target as HTMLElement).classList.contains('find') && (event.key === 'Home' || event.key === 'End')) return;
+    const items = [...(this.menu()?.nativeElement.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])].filter((el) => !el.hidden);
     const i = items.indexOf(document.activeElement as HTMLElement);
     let next = -1;
     if (event.key === 'ArrowDown') next = (i + 1) % items.length;

@@ -37,6 +37,14 @@ tbody tr.picked td { background: var(--accent-tint); }
 .clip { display: block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-energia, .c-creator { color: var(--secondary); }
 
+/* Wide table: selection and Υπόθεση stay in view while the other columns scroll sideways. */
+@container (min-width: 761px) {
+  .c-select { position: sticky; left: 0; z-index: 1; min-width: 40px; box-sizing: border-box; }
+  .c-name { position: sticky; left: 40px; z-index: 1; }
+  th.c-select, th.c-name { z-index: 2; }
+  :host-context(.is-scrolled-x) .c-name { box-shadow: 1px 0 0 var(--shade-3), 6px 0 8px -6px rgba(0, 0, 0, 0.18); }
+}
+
 /* Narrow list (phone, or the list squeezed by the detail panel): cards from the same rows. */
 @container (max-width: 760px) {
   thead { display: none; }
@@ -46,6 +54,7 @@ tbody tr.picked td { background: var(--accent-tint); }
     border-radius: var(--r-md); background: var(--white);
   }
   tbody tr:hover td, tbody tr.open td { background: transparent; }
+  tbody tr.open td:first-child { box-shadow: none; }
   tbody tr.open { border-color: var(--accent); background: var(--accent-tint); }
   td { padding: 2px 0; border: 0; background: transparent; }
   td[data-label]::before { content: attr(data-label) ': '; color: var(--secondary); }
