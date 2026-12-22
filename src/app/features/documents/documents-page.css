@@ -101,15 +101,6 @@
 .period-text { color: var(--secondary); }
 .cols-btn { margin-left: auto; min-height: 32px; }
 
-.columns-panel {
-  position: fixed; inset: auto; top: calc(var(--header-h) + 104px); right: var(--s-4); margin: 0;
-  width: min(320px, calc(100vw - 2 * var(--s-4))); max-height: calc(100dvh - var(--header-h) - 120px); overflow: auto;
-  padding: var(--s-4); border: 1px solid var(--shade-3); border-radius: var(--r-lg); background: var(--white); box-shadow: var(--shadow-2);
-}
-.columns-panel__title { margin: 0; font-size: var(--fs-h4); font-weight: 600; }
-.columns-panel__note { margin: var(--s-1) 0 var(--s-3); color: var(--secondary); font-size: var(--fs-small); }
-.columns-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
-.columns-panel__end { display: flex; justify-content: space-between; gap: var(--s-2); margin-top: var(--s-4); }
 
 /* Actions for the selected rows: replaces nothing, sits right above the list. */
 .selbar {
@@ -121,8 +112,3 @@
 .selbar__clear { margin-left: auto; }
 .struck { background: linear-gradient(to top right, transparent 45%, currentColor 45%, currentColor 55%, transparent 55%); }
 
-/* Density, in the Στήλες panel. */
-.density { margin: var(--s-2) 0 var(--s-3); padding: 0; border: 0; }
-.density legend { margin-bottom: var(--s-1); font-size: var(--fs-small); color: var(--secondary); }
-.density .seg { display: flex; }
-.density .seg__btn { flex: 1; }

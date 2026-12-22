@@ -12,6 +12,7 @@ import { Pager } from '../../shared/pager';
 import { Icon } from '../../ui/icon';
 import { DateInput } from '../../ui/date-input';
 import { ScrollEdges } from '../../ui/scroll-edges';
+import { ColumnsPanel } from '../../shared/columns-panel';
 import { DocActionDialog } from './actions/doc-action-dialog';
 import { DocActionRunner } from './actions/doc-action-runner';
 import { MassActions } from './actions/mass-actions';
@@ -26,7 +27,7 @@ import { FolderNav } from './folder-nav';
 /** Κατάλογος εγγράφων: folders, search, period, columns, table and pages. */
 @Component({
   selector: 'app-documents-page',
-  imports: [RouterOutlet, RouterLink, Icon, DateInput, ScrollEdges, FolderNav, DocumentTable, Pager, FiltersSheet, ExportDialog, DocActionDialog, SignDialog, MassActions],
+  imports: [RouterOutlet, RouterLink, Icon, DateInput, ScrollEdges, ColumnsPanel, FolderNav, DocumentTable, Pager, FiltersSheet, ExportDialog, DocActionDialog, SignDialog, MassActions],
   providers: [DocumentQuery, DocumentListStore, DocActionRunner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './documents-page.html',
@@ -143,9 +144,15 @@ export class DocumentsPage {
     this.query.patch({ period: 0, [which]: value });
   }
 
-  protected isChosen(key: DocumentColumnKey): boolean {
-    return this.store.chosenColumns().includes(key);
+  /** Columns the user may show or hide: all of this folder's but «Θέμα», which carries the link. */
+  protected readonly columnChoices = computed(() =>
+    this.store.availableColumns().filter((c) => c.Key !== 'Subject').map((c) => ({ key: c.Key as string, label: c.Label })),
+  );
+
+  protected toggleColumn(key: string): void {
+    this.store.toggleColumn(key as DocumentColumnKey);
   }
+
 
   /** `/` focuses search, Esc closes the drawer or the open document. */
   protected onGlobalKey(event: KeyboardEvent): void {

@@ -26,6 +26,30 @@ const storage = {
   },
 };
 
+/** Columns of the case list besides «Υπόθεση» (always shown), in display order. */
+export const FOLDER_COLUMNS = [
+  { key: 'status', label: 'Κατάσταση' },
+  { key: 'assignee', label: 'Χειριστής' },
+  { key: 'owner', label: 'Κάτοχος' },
+  { key: 'creator', label: 'Καταχωριστής' },
+  { key: 'energia', label: 'Τελ. ενέργεια' },
+  { key: 'created', label: 'Δημιουργία' },
+  { key: 'updated', label: 'Ενημέρωση' },
+] as const;
+export type FolderColumnKey = (typeof FOLDER_COLUMNS)[number]['key'];
+const DEFAULT_FOLDER_COLUMNS: FolderColumnKey[] = ['status', 'assignee', 'owner', 'creator', 'energia', 'updated'];
+const FOLDER_COLUMNS_KEY = 'fn.columns';
+
+function readFolderColumns(): FolderColumnKey[] {
+  try {
+    const v = JSON.parse(storage.get(FOLDER_COLUMNS_KEY) ?? 'null');
+    const known = new Set<string>(FOLDER_COLUMNS.map((c) => c.key));
+    return Array.isArray(v) ? v.filter((k): k is FolderColumnKey => known.has(k)) : [...DEFAULT_FOLDER_COLUMNS];
+  } catch {
+    return [...DEFAULT_FOLDER_COLUMNS];
+  }
+}
+
 export interface TypeGroup {
   title: string;
   instances: FolderTypeInstance[];
@@ -64,6 +88,25 @@ function buildRequest(
  */
 @Injectable()
 export class FolderListStore {
+  /** Columns the user chose (this device), and row density, as in Έγγραφα. */
+  readonly chosenColumns = signal<FolderColumnKey[]>(readFolderColumns());
+  readonly compact = signal(storage.get('fn.density') === 'compact');
+
+  toggleColumn(key: FolderColumnKey): void {
+    this.chosenColumns.update((c) => (c.includes(key) ? c.filter((k) => k !== key) : [...c, key]));
+    storage.set(FOLDER_COLUMNS_KEY, JSON.stringify(this.chosenColumns()));
+  }
+
+  resetColumns(): void {
+    this.chosenColumns.set([...DEFAULT_FOLDER_COLUMNS]);
+    storage.set(FOLDER_COLUMNS_KEY, JSON.stringify(DEFAULT_FOLDER_COLUMNS));
+  }
+
+  setCompact(on: boolean): void {
+    this.compact.set(on);
+    storage.set('fn.density', on ? 'compact' : 'comfortable');
+  }
+
   private readonly api = inject(FoldersApi);
   private readonly session = inject(Session);
   private readonly query = inject(FolderQuery);

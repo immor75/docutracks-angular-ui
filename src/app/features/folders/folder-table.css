@@ -33,9 +33,17 @@ tbody tr.picked td { background: var(--accent-tint); }
 .dot {
   position: absolute; left: 2px; top: 20px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
 }
-.c-updated { white-space: nowrap; color: var(--secondary); }
+.c-updated, .c-created { white-space: nowrap; color: var(--secondary); }
 .clip { display: block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-energia, .c-creator { color: var(--secondary); }
+
+/* Compact density (wide table only): one line per title, tighter cells. */
+@container (min-width: 761px) {
+  .grid.compact td { padding-top: var(--s-2); padding-bottom: var(--s-2); }
+  .grid.compact .row-link { -webkit-line-clamp: 1; line-clamp: 1; font-size: var(--fs-small); line-height: var(--lh-small); }
+  .grid.compact .sub { margin-top: 0; }
+  .grid.compact .dot { top: 15px; }
+}
 
 /* Wide table: selection and Υπόθεση stay in view while the other columns scroll sideways. */
 @container (min-width: 761px) {

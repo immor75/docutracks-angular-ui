@@ -3,15 +3,22 @@ import { RouterLink } from '@angular/router';
 import { FoldersApi } from '../../core/folders-api';
 import { FolderListItem } from '../../core/models';
 import { Icon } from '../../ui/icon';
-import { FolderListStore } from './folder-list.store';
+import { FOLDER_COLUMNS, FolderColumnKey, FolderListStore } from './folder-list.store';
 import { FolderQuery, SortColumn } from './folder-query';
 import { dash, formatDate, statusKind } from '../../shared/format';
 
 interface Column {
-  key: string;
+  key: 'name' | FolderColumnKey;
   label: string;
   sort?: SortColumn;
 }
+
+const SORTS: Partial<Record<Column['key'], SortColumn>> = {
+  name: 'FolderName',
+  owner: 'OwnerGroupDisplayName',
+  creator: 'CreatedByName',
+  updated: 'UpdatedDate',
+};
 
 /**
  * The folder list. A real <table> on wide screens; the same markup is laid out as cards
@@ -32,15 +39,14 @@ export class FolderTable {
 
   readonly openId = input<number | null>(null);
 
-  protected readonly columns: Column[] = [
-    { key: 'name', label: 'Υπόθεση', sort: 'FolderName' },
-    { key: 'status', label: 'Κατάσταση' },
-    { key: 'assignee', label: 'Χειριστής' },
-    { key: 'owner', label: 'Κάτοχος', sort: 'OwnerGroupDisplayName' },
-    { key: 'creator', label: 'Καταχωριστής', sort: 'CreatedByName' },
-    { key: 'energia', label: 'Τελ. ενέργεια' },
-    { key: 'updated', label: 'Ενημέρωση', sort: 'UpdatedDate' },
-  ];
+  /** «Υπόθεση», then the columns chosen in «Στήλες», in their fixed order. */
+  protected readonly columns = computed<Column[]>(() => {
+    const chosen = this.store.chosenColumns();
+    return [
+      { key: 'name' as const, label: 'Υπόθεση' },
+      ...FOLDER_COLUMNS.filter((c) => chosen.includes(c.key)),
+    ].map((c) => ({ ...c, sort: SORTS[c.key] }));
+  });
 
   protected readonly allSelected = computed(() => {
     const rows = this.store.rows();

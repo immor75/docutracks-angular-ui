@@ -49,6 +49,24 @@ await step('sort by Υπόθεση', async () => {
   await page.waitForURL(/o=FolderName/);
   await page.waitForFunction(() => document.querySelector('th[aria-sort=ascending]'));
 });
+await step('Στήλες: hide a column, compact rows, back to default', async () => {
+  const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
+  await page.getByRole('button', { name: 'Στήλες' }).click();
+  const panel = page.locator('#folder-columns');
+  await panel.waitFor();
+  await panel.getByRole('checkbox', { name: 'Κάτοχος' }).uncheck();
+  await page.locator('app-folder-table th.c-owner').waitFor({ state: 'detached', timeout: 3000 });
+  await panel.getByRole('checkbox', { name: 'Δημιουργία' }).check();
+  await page.locator('app-folder-table th.c-created').waitFor();
+  await panel.getByRole('button', { name: 'Συμπαγής' }).click();
+  await page.locator('app-folder-table table.compact').waitFor({ timeout: 3000 });
+  await panel.getByRole('button', { name: 'Προεπιλογή' }).click();
+  await panel.getByRole('button', { name: 'Άνετη' }).click();
+  await page.keyboard.press('Escape');
+  await page.locator('app-folder-table th.c-owner').waitFor();
+  await page.locator('app-folder-table th.c-created').waitFor({ state: 'detached', timeout: 3000 });
+  expect(!(await page.locator('app-folder-table table.compact').count()), 'comfortable again');
+});
 await page.waitForTimeout(800);
 await fetch(`${BASE}/__mock/reset/`);
 await step('search debounced to one call', async () => {

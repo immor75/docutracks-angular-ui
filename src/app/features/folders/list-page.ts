@@ -23,14 +23,15 @@ import { ActionRunner } from '../actions/action-runner';
 import { errorMessage } from '../../core/http';
 import { Icon } from '../../ui/icon';
 import { FiltersPanel } from './filters-panel';
-import { FolderListStore } from './folder-list.store';
+import { FOLDER_COLUMNS, FolderColumnKey, FolderListStore } from './folder-list.store';
 import { FolderQuery, SEARCH_TYPES, STATUSES, activeFilterCount } from './folder-query';
 import { FolderTable } from './folder-table';
 import { formatDate } from '../../shared/format';
 import { Pager } from '../../shared/pager';
 import { TypeNav } from './type-nav';
-import { FOLDERS, openFolderId } from '../../core/paths';
+import { CLASSIC, FOLDERS, openFolderId } from '../../core/paths';
 import { ScrollEdges } from '../../ui/scroll-edges';
+import { ColumnsPanel } from '../../shared/columns-panel';
 
 interface Chip {
   id: string;
@@ -40,7 +41,7 @@ interface Chip {
 
 @Component({
   selector: 'app-folder-list-page',
-  imports: [RouterOutlet, Icon, TypeNav, FolderTable, Pager, FiltersPanel, ActionMenu, ActionDialog, ScrollEdges],
+  imports: [RouterOutlet, Icon, TypeNav, FolderTable, Pager, FiltersPanel, ActionMenu, ActionDialog, ScrollEdges, ColumnsPanel],
   providers: [FolderQuery, FolderListStore, ActionRunner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './list-page.html',
@@ -48,6 +49,13 @@ interface Chip {
   host: { '(document:keydown)': 'onGlobalKey($event)' },
 })
 export class FolderListPage {
+  protected readonly columnChoices = FOLDER_COLUMNS.map((c) => ({ key: c.key as string, label: c.label }));
+  protected readonly classicFolders = CLASSIC.folders;
+
+  protected toggleColumn(key: string): void {
+    this.store.toggleColumn(key as FolderColumnKey);
+  }
+
   protected readonly store = inject(FolderListStore);
   protected readonly query = inject(FolderQuery);
   private readonly router = inject(Router);

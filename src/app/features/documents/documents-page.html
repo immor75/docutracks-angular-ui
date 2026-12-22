@@ -274,39 +274,15 @@
   </section>
 </div>
 
-<div id="columns-panel" class="columns-panel" popover>
-  <h2 class="columns-panel__title">Στήλες</h2>
-  <p class="columns-panel__note">Ισχύουν σε όλους τους φακέλους, σε αυτή τη συσκευή.</p>
-  <fieldset class="density">
-    <legend>Πυκνότητα γραμμών</legend>
-    <div class="seg">
-      <button type="button" class="seg__btn" [attr.aria-pressed]="!store.compact()" (click)="store.setCompact(false)">Άνετη</button>
-      <button type="button" class="seg__btn" [attr.aria-pressed]="store.compact()" (click)="store.setCompact(true)">Συμπαγής</button>
-    </div>
-  </fieldset>
-  <ul>
-    @for (c of store.availableColumns(); track c.Key) {
-      @if (c.Key !== 'Subject') {
-        <li>
-          <label class="check">
-            <input
-              type="checkbox"
-              [checked]="isChosen(c.Key)"
-              (change)="store.toggleColumn(c.Key)"
-            />
-            {{ c.Label }}
-          </label>
-        </li>
-      }
-    }
-  </ul>
-  <div class="columns-panel__end">
-    <button type="button" class="btn btn--ghost" (click)="store.resetColumns()">Προεπιλογή</button>
-    <a class="btn btn--ghost" [href]="classicListHref()">
-      <app-icon name="external" [size]="16" /> Κλασικός κατάλογος
-    </a>
-  </div>
-</div>
+<app-columns-panel
+  [columns]="columnChoices()"
+  [chosen]="store.chosenColumns()"
+  [compact]="store.compact()"
+  [classicHref]="classicListHref()"
+  (columnToggle)="toggleColumn($event)"
+  (compactChange)="store.setCompact($event)"
+  (resetColumns)="store.resetColumns()"
+/>
 
 <app-filters-sheet #filters />
 <app-export-dialog #exporter />
