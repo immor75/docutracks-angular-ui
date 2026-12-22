@@ -7,7 +7,7 @@ export interface Toast {
   text: string;
 }
 
-/** Short confirmations after an action. Errors stay until closed; others fade after 5 s. */
+/** Short confirmations after an action, at most two on screen. Errors stay until closed; others fade after 5 s. */
 @Injectable({ providedIn: 'root' })
 export class Toasts {
   private seq = 0;
@@ -15,7 +15,7 @@ export class Toasts {
 
   show(kind: Toast['kind'], text: string): void {
     const id = ++this.seq;
-    this.items.update((l) => [...l.slice(-3), { id, kind, text }]);
+    this.items.update((l) => [...l.slice(-1), { id, kind, text }]);
     if (kind !== 'error') setTimeout(() => this.dismiss(id), 5000);
   }
 
@@ -65,6 +65,10 @@ export class Toasts {
     .toast--error { background: var(--notice-dark); }
     .toast .btn { color: inherit; min-height: 32px; width: 32px; }
     .toast .btn:hover { background: rgba(255, 255, 255, 0.12); }
+    /* Phones: under the header, clear of the tabs and of the form buttons at the bottom. */
+    @media (max-width: 640px) {
+      .region { top: calc(var(--header-h) + var(--s-2)); bottom: auto; right: var(--s-2); width: calc(100vw - 2 * var(--s-2)); }
+    }
     @keyframes in { from { opacity: 0; transform: translateY(6px); } }
     @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
   `,

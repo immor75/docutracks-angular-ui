@@ -7,33 +7,12 @@
   </a>
   <span class="module">{{ moduleTitle() }}</span>
 
-  <nav class="sections" aria-label="Ενότητες">
-    @for (s of sections; track s.path) {
-      <a
-        class="sections__link"
-        [routerLink]="s.path"
-        routerLinkActive="sections__link--active"
-        [routerLinkActiveOptions]="{ exact: s.exact }"
-        ariaCurrentWhenActive="page"
-        [attr.aria-label]="s.label"
-        [attr.title]="s.label"
-      >
-        <app-icon [name]="s.icon" [size]="20" />
-      </a>
-    }
-  </nav>
 
   <div class="bar__group">
-    <label class="sr-only" for="group">Υπηρεσία</label>
-    <app-icon name="users" class="bar__group-icon" [size]="18" />
-    <select id="group" class="input group-select" [value]="session.groupId()" (change)="changeGroup($event)">
-      @for (g of session.groups(); track g.Id) {
-        <option [value]="g.Id" [selected]="g.Id === session.groupId()">{{ g.GroupName }}</option>
-      }
-    </select>
+    <app-group-picker [groups]="session.groups()" [current]="session.groupId()" [compact]="phone()" (picked)="changeGroup($event)" />
   </div>
 
-  <div class="bar__end">
+  <div class="bar__end" data-tip-end>
     <!-- The tools of FolderUI's header. No data behind them yet: each opens a panel that says so. -->
     @for (t of tools; track t.id) {
       <button
@@ -41,7 +20,7 @@
         class="btn btn--ghost btn--icon tool"
         [attr.popovertarget]="t.id"
         [attr.aria-label]="t.label"
-        [attr.title]="t.label"
+        [attr.data-tip]="t.label"
       >
         <app-icon [name]="t.icon" />
       </button>
@@ -50,14 +29,14 @@
         <p class="menu__empty">{{ t.empty }}</p>
       </div>
     }
-    <a class="btn btn--ghost btn--icon classic" [href]="classic().href" [attr.title]="classic().title" [attr.aria-label]="classic().title">
+    <a class="btn btn--ghost btn--icon classic" [href]="classic().href" [attr.data-tip]="classic().title" [attr.aria-label]="classic().title">
       <app-icon name="external" />
     </a>
     <button
       type="button"
       class="btn btn--ghost btn--icon user"
       popovertarget="user-menu"
-      [attr.title]="session.displayName()"
+      [attr.data-tip]="session.displayName()"
       [attr.aria-label]="'Λογαριασμός: ' + session.displayName()"
     >
       <span class="avatar" aria-hidden="true">{{ initials() }}</span>
@@ -102,5 +81,22 @@
     <router-outlet />
   </main>
 </div>
+
+<!-- Phones: the sections at the bottom, within reach of the thumb. -->
+<nav class="tabbar" aria-label="Ενότητες">
+  @for (s of sections; track s.path) {
+    <a
+      class="tabbar__link"
+      [attr.data-mod]="s.key"
+      [routerLink]="s.path"
+      routerLinkActive="tabbar__link--active"
+      [routerLinkActiveOptions]="{ exact: s.exact }"
+      ariaCurrentWhenActive="page"
+    >
+      <app-icon [name]="s.icon" [size]="22" />
+      <span>{{ s.label }}</span>
+    </a>
+  }
+</nav>
 
 <app-toasts />

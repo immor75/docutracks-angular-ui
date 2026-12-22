@@ -102,8 +102,13 @@ await step('unknown path goes home', async () => {
 await step('group change keeps the section', async () => {
   await page.goto(BASE + '/folders?t=4&p=2');
   await page.waitForSelector('app-type-nav a');
-  const options = await page.locator('#group option').evaluateAll((o) => o.map((x) => x.value));
-  await page.selectOption('#group', options[1]);
+  await page.getByRole('button', { name: /^Υπηρεσία:/ }).click();
+  const options = page.getByRole('option');
+  expect((await options.count()) > 1, 'groups listed');
+  await page.getByRole('combobox', { name: 'Αναζήτηση υπηρεσίας' }).fill('διευθυνση');
+  await page.waitForFunction(() => document.querySelectorAll('#group-picker [role=option]').length === 1, null, { timeout: 3000 })
+    .catch(() => { throw new Error('search without accents'); });
+  await page.keyboard.press('Enter');
   await page.waitForURL((u) => u.pathname === '/folders' && !u.search.includes('p=2'));
 });
 
@@ -115,6 +120,16 @@ await step('phone: header fits, no horizontal scroll', async () => {
   expect(overflow <= 0, 'overflow ' + overflow);
   const bar = await page.locator('header.bar').boundingBox();
   expect(bar && bar.height <= 65, 'bar height ' + bar?.height);
+});
+await step('phone: sections as tabs at the bottom', async () => {
+  const tabs = page.locator('nav.tabbar');
+  const box = await tabs.boundingBox();
+  expect(box && Math.round(box.y + box.height) === 844, 'tabbar at the bottom ' + JSON.stringify(box));
+  await tabs.getByRole('link', { name: 'Έγγραφα' }).click();
+  await page.waitForURL(/\/documents/);
+  expect((await tabs.getByRole('link', { name: 'Έγγραφα' }).getAttribute('aria-current')) === 'page', 'current tab');
+  await tabs.getByRole('link', { name: 'Αρχική' }).click();
+  await page.waitForSelector('app-dashboard h1');
 });
 await page.screenshot({ path: `${OUT}/s3-phone-dashboard.png` });
 await axe('phone dashboard');

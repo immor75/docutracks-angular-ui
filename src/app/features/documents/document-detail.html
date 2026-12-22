@@ -1,11 +1,11 @@
 <header class="head">
-  <div class="head__nav">
+  <div class="head__nav" data-tip-end>
     <button
       type="button"
       class="btn btn--ghost btn--icon"
       (click)="list.close()"
       aria-label="Κλείσιμο προβολής (Esc)"
-      title="Κλείσιμο (Esc)"
+      data-tip="Κλείσιμο (Esc)"
     >
       <app-icon name="close" />
     </button>
@@ -17,7 +17,7 @@
       (click)="toggleImportant()"
       [attr.aria-pressed]="important()"
       aria-label="Σημαντικό (s)"
-      [attr.title]="important() ? 'Αφαίρεση σήμανσης «Σημαντικό» (s)' : 'Σήμανση ως σημαντικό (s)'"
+      [attr.data-tip]="important() ? 'Αφαίρεση σήμανσης «Σημαντικό» (s)' : 'Σήμανση ως σημαντικό (s)'"
     >
       <app-icon name="flag" />
     </button>
@@ -26,7 +26,7 @@
       class="btn btn--ghost btn--icon"
       (click)="markUnread()"
       aria-label="Σήμανση ως μη αναγνωσμένο (u)"
-      title="Σήμανση ως μη αναγνωσμένο και επιστροφή στη λίστα (u)"
+      data-tip="Σήμανση ως μη αναγνωσμένο και επιστροφή στη λίστα (u)"
     >
       <app-icon name="mail" />
     </button>
@@ -34,7 +34,7 @@
       class="btn btn--ghost btn--icon"
       [href]="classicHref()"
       aria-label="Το έγγραφο στο κλασικό UI"
-      title="Άνοιγμα στο κλασικό UI"
+      data-tip="Άνοιγμα στο κλασικό UI"
     >
       <app-icon name="external" />
     </a>
@@ -44,7 +44,7 @@
       (click)="list.toggleExpanded()"
       [attr.aria-pressed]="list.expanded()"
       [attr.aria-label]="list.expanded() ? 'Σμίκρυνση προβολής (f)' : 'Μεγέθυνση προβολής (f)'"
-      [attr.title]="list.expanded() ? 'Σμίκρυνση (f)' : 'Μεγέθυνση σε όλη την οθόνη (f)'"
+      [attr.data-tip]="list.expanded() ? 'Σμίκρυνση (f)' : 'Μεγέθυνση σε όλη την οθόνη (f)'"
     >
       <app-icon [name]="list.expanded() ? 'shrink' : 'expand'" />
     </button>
@@ -54,7 +54,7 @@
       [disabled]="neighbours().prev === null"
       (click)="go(neighbours().prev)"
       aria-label="Προηγούμενο έγγραφο (k)"
-      title="Προηγούμενο (k)"
+      data-tip="Προηγούμενο (k)"
     >
       <app-icon name="chevron-up" />
     </button>
@@ -64,7 +64,7 @@
       [disabled]="neighbours().next === null"
       (click)="go(neighbours().next)"
       aria-label="Επόμενο έγγραφο (j)"
-      title="Επόμενο (j)"
+      data-tip="Επόμενο (j)"
     >
       <app-icon name="chevron-down" />
     </button>
@@ -344,7 +344,7 @@
                   (click)="download(f)"
                   [disabled]="downloading() === f.Id"
                   [attr.aria-label]="'Λήψη ' + f.Name"
-                  title="Λήψη"
+                  data-tip="Λήψη"
                 >
                   <app-icon name="download" [size]="18" />
                 </button>
@@ -360,7 +360,10 @@
               } @else if (previewUrl(); as url) {
                 <iframe [src]="url" [title]="'Προεπισκόπηση: ' + pf.Name"></iframe>
               } @else if (previewLoading()) {
-                <span class="skel" style="height: 100%"></span>
+                <div class="preview__wait" role="status">
+                  <span class="ring" aria-hidden="true"></span>
+                  <span>Φόρτωση προεπισκόπησης…</span>
+                </div>
               }
             </div>
           } @else {

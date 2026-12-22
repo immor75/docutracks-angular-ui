@@ -7,6 +7,22 @@
 .sub { margin: var(--s-1) 0 0; color: var(--secondary); }
 .sub strong { color: var(--body); font-weight: 500; }
 
+.work { margin-bottom: var(--s-5); }
+.work__title { margin: 0 0 var(--s-3); font-size: var(--fs-h4); line-height: var(--lh-h4); font-weight: 600; }
+.work__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s-3); margin: 0; padding: 0; list-style: none; }
+.tile {
+  display: grid; gap: 2px; height: 100%; padding: var(--s-4); border: 1px solid var(--shade-3); border-left: 4px solid var(--accent);
+  border-radius: var(--r-md); background: var(--white); color: var(--body); text-decoration: none; box-shadow: var(--shadow-1);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+a.tile:hover { border-color: var(--accent); box-shadow: var(--shadow-2); }
+a.tile:focus-visible { outline: none; box-shadow: var(--focus); }
+.tile__count { font-size: 32px; line-height: 38px; font-weight: 600; color: var(--accent-darker); font-variant-numeric: tabular-nums; }
+.tile--zero .tile__count { color: var(--shade-6); }
+.tile__label { font-weight: 600; }
+.tile__hint { color: var(--secondary); font-size: var(--fs-small); }
+.tile__skel { width: 48px; height: 32px; margin: 3px 0; }
+
 .modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--s-4); }
 
 /* Each card takes its section colour from [data-section] (see styles.css). */
@@ -31,5 +47,9 @@
 
 @media (max-width: 640px) {
   .page { padding: var(--s-4) var(--s-3); }
+  .work__list { gap: var(--s-2); }
+  .tile { grid-template-columns: 64px 1fr; align-items: center; padding: var(--s-3); }
+  .tile__count { font-size: 26px; line-height: 32px; }
+  .tile__hint { display: none; }
   .modules { grid-template-columns: 1fr; }
 }

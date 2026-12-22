@@ -6,6 +6,32 @@
     }
   </header>
 
+  @if (!work.error() && (work.isLoading() || work.value()?.length)) {
+    <section class="work" aria-labelledby="work-title" [attr.aria-busy]="work.isLoading()">
+      <h2 class="work__title" id="work-title">Η δουλειά μου</h2>
+      <ul class="work__list" data-section="documents">
+        @if (work.isLoading()) {
+          @for (t of skeleton; track t.label) {
+            <li class="tile tile--wait">
+              <span class="skel tile__skel"></span>
+              <span class="tile__label">{{ t.label }}</span>
+            </li>
+          }
+        } @else {
+          @for (t of work.value(); track t.key) {
+            <li>
+              <a class="tile" [routerLink]="DOCUMENTS" [queryParams]="{ f: t.key }" [class.tile--zero]="t.count === 0">
+                <span class="tile__count">{{ t.count === null ? '—' : t.count }}</span>
+                <span class="tile__label">{{ t.label }}</span>
+                <span class="tile__hint">{{ t.hint }}</span>
+              </a>
+            </li>
+          }
+        }
+      </ul>
+    </section>
+  }
+
   <section class="modules" aria-label="Ενότητες">
     <article class="module" data-section="documents" aria-labelledby="m-docs">
       <span class="module__mark" aria-hidden="true"><app-icon name="file" [size]="24" /></span>
@@ -15,7 +41,7 @@
         <a class="btn btn--primary" [routerLink]="DOCUMENTS">
           Άνοιγμα <app-icon name="chevron-right" [size]="18" />
         </a>
-        <a class="btn" [href]="classicNewDocument()">
+        <a class="btn" routerLink="/documents/new" [queryParams]="{ back: '/' }">
           <app-icon name="plus" [size]="18" /> Νέο έγγραφο
         </a>
       </div>

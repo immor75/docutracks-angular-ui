@@ -74,10 +74,13 @@ const MAX_ROWS = 300;
     @if (selected().length) {
       <ul class="picked" aria-label="Επιλογές">
         @for (p of selected(); track p.key) {
-          <li class="chip">
+          <li class="chip" [attr.title]="p.path ? p.name + ' · ' + p.path : p.name">
             <app-icon [name]="p.type === 'group' ? groupIcon() : 'user'" [size]="14" />
             {{ p.name }}
-            <button type="button" (click)="toggle(p)" [attr.aria-label]="'Αφαίρεση ' + p.name">
+            @if (where(p); as w) {
+              <span class="chip__where">· {{ w }}</span>
+            }
+            <button type="button" (click)="toggle(p)" [attr.aria-label]="'Αφαίρεση ' + p.name + (where(p) ? ' (' + where(p) + ')' : '')">
               <app-icon name="close" [size]="14" />
             </button>
           </li>
@@ -165,7 +168,7 @@ const MAX_ROWS = 300;
     .search input:focus, .search input:focus-visible { outline: none; box-shadow: none; }
     .rows {
       list-style: none; margin: 0; padding: var(--s-1) 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; align-content: start;
-      height: var(--picker-h, min(46dvh, 360px)); overflow-y: auto; overflow-x: hidden; border: 1px solid var(--shade-3); border-radius: var(--r-md);
+      max-height: var(--picker-h, min(46dvh, 360px)); overflow-y: auto; overflow-x: hidden; border: 1px solid var(--shade-3); border-radius: var(--r-md);
     }
     .rows > .skel { margin: var(--s-2) var(--s-3); }
     li { min-width: 0; display: flex; align-items: center; gap: 2px; padding-left: calc(var(--depth, 0) * 18px + 4px); padding-right: var(--s-2); }
@@ -186,6 +189,7 @@ const MAX_ROWS = 300;
     .is-group .name { font-weight: 500; }
     .empty { padding: var(--s-3); color: var(--secondary); font-size: var(--fs-small); }
     .chip app-icon { opacity: 0.8; }
+    .chip__where { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
   `,
 })
 export class OrgPicker {
@@ -201,6 +205,22 @@ export class OrgPicker {
   /** When set, only these groups can be chosen (send: Owner/Editor groups of the folder type). */
   readonly allowedGroups = input<ReadonlySet<number> | null>(null);
   readonly selected = model<PickItem[]>([]);
+
+  /** Names that more than one entry carries (the same person in two groups). */
+  private readonly sameNames = computed(() => {
+    const keys = new Map<string, Set<string>>();
+    for (const it of [...this.items(), ...this.selected()]) {
+      if (it.type !== 'user') continue;
+      keys.set(it.name, (keys.get(it.name) ?? new Set<string>()).add(it.key));
+    }
+    return new Set([...keys].filter(([, k]) => k.size > 1).map(([name]) => name));
+  });
+
+  /** For a chip: the group of a person whose name is not unique, so the two can be told apart. */
+  protected where(p: PickItem): string | null {
+    if (p.type !== 'user' || !this.sameNames().has(p.name)) return null;
+    return p.path.split('›').at(-1)?.trim() || null;
+  }
   /** Icon of the group rows: people by default; trees of other things (kinds, categories) set their own. */
   readonly groupIcon = input<IconName>('users');
 

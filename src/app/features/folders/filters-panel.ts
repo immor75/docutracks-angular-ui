@@ -79,7 +79,7 @@ interface Draft {
   `,
   styles: `
     .panel {
-      position: fixed; inset: var(--header-h) 0 0 auto; margin: 0; width: min(360px, 100vw); height: auto;
+      position: fixed; inset: var(--header-h) 0 var(--tabbar-h, 0px) auto; margin: 0; width: min(360px, 100vw); height: auto;
       border: 0; border-left: 1px solid var(--shade-3); padding: 0; background: var(--white); box-shadow: var(--shadow-2);
     }
     .panel::backdrop { background: rgba(0, 0, 0, 0.12); }

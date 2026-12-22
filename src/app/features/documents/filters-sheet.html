@@ -95,6 +95,12 @@
                         />
                       }
                       <div class="options" [class.options--scroll]="searchable(def)">
+                        @if (def.Single) {
+                          <label class="check">
+                            <input type="radio" [name]="'f-' + def.Key" [checked]="!ids(def).length" (click)="clear(def)" />
+                            Όλα
+                          </label>
+                        }
                         @for (o of visibleOptions(def); track o.Id) {
                           <label class="check" [style.padding-left.px]="(o.Depth ?? 0) * 20">
                             <input

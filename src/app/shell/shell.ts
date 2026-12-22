@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -6,6 +6,7 @@ import { CLASSIC, DOCUMENTS, FOLDERS, sectionOf } from '../core/paths';
 import { Session } from '../core/session';
 import { Icon, IconName } from '../ui/icon';
 import { ToastHost } from '../ui/toasts';
+import { GroupPicker } from './group-picker';
 
 interface Section {
   key: 'home' | 'documents' | 'folders';
@@ -23,7 +24,7 @@ interface Section {
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, ToastHost, GroupPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.html',
   styleUrl: './shell.css',
@@ -32,6 +33,16 @@ interface Section {
 export class Shell {
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
+
+  /** Phones: tabs at the bottom, the group picker as an icon. */
+  private readonly phoneQuery = matchMedia('(max-width: 640px)');
+  protected readonly phone = signal(this.phoneQuery.matches);
+
+  constructor() {
+    const onChange = (e: MediaQueryListEvent) => this.phone.set(e.matches);
+    this.phoneQuery.addEventListener('change', onChange);
+    inject(DestroyRef).onDestroy(() => this.phoneQuery.removeEventListener('change', onChange));
+  }
 
   protected readonly sections: Section[] = [
     { key: 'home', path: '/', label: 'Αρχική', icon: 'home', exact: true },
@@ -80,11 +91,13 @@ export class Shell {
       .join(''),
   );
 
-  protected changeGroup(event: Event): void {
-    const id = Number((event.target as HTMLSelectElement).value);
-    this.session.selectGroup(id);
-    // A different group sees different lists: stay in the section, start from a clean list.
-    void this.router.navigate([this.section()], { queryParams: {} });
+  /**
+   * A different group sees different lists: stay in the section, start from a clean list.
+   * The page is left first, so a form with unsaved changes can still say no (and the group stays).
+   */
+  protected async changeGroup(id: number): Promise<void> {
+    const left = await this.router.navigate([this.section()], { queryParams: {} });
+    if (left) this.session.selectGroup(id);
   }
 
   protected logout(): void {

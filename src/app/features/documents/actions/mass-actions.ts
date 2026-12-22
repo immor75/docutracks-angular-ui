@@ -77,7 +77,17 @@ export function massActions(
           <p class="menu__note">Καμία μαζική ενέργεια δεν επιτρέπεται για αυτά τα έγγραφα.</p>
         }
         @if (unavailable().length) {
-          <p class="menu__title">Μη διαθέσιμες</p>
+          <button
+            type="button"
+            role="menuitem"
+            class="menu__title menu__toggle"
+            [attr.aria-expanded]="offShown()"
+            aria-controls="mass-off"
+            (click)="offOpen.set(!offShown())"
+          >
+            <span class="chev" aria-hidden="true"></span> Μη διαθέσιμες ({{ unavailable().length }})
+          </button>
+          <div id="mass-off" [hidden]="!offShown()">
           @for (m of unavailable(); track m.code) {
             <div role="menuitem" class="item item--off" aria-disabled="true" tabindex="-1">
               <span>{{ m.name }}</span>
@@ -89,6 +99,7 @@ export function massActions(
               </button>
             }
           }
+          </div>
         }
       }
     </div>
@@ -102,6 +113,14 @@ export function massActions(
     }
     .menu__title { margin: var(--s-2) var(--s-2) var(--s-1); font-size: var(--fs-tiny); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secondary); }
     .menu__note { margin: var(--s-2); font-size: var(--fs-small); color: var(--secondary); }
+    .menu__toggle {
+      display: flex; align-items: center; gap: var(--s-2); width: calc(100% - 2 * var(--s-1)); margin: var(--s-2) var(--s-1) var(--s-1);
+      padding: var(--s-2) var(--s-1); border: 0; border-top: 1px solid var(--shade-2); border-radius: 0; background: none; cursor: pointer; text-align: left;
+    }
+    .menu__toggle:hover { color: var(--body); }
+    .menu__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .chev { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform 0.12s; }
+    .menu__toggle[aria-expanded='true'] .chev { transform: rotate(45deg); }
     .item {
       display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); width: 100%; padding: var(--s-2);
       border: 0; border-radius: var(--r-md); background: none; color: var(--body); text-align: left; font: inherit; font-size: var(--fs-small); cursor: pointer;
@@ -127,12 +146,18 @@ export class MassActions {
   protected readonly actions = signal<MassAction[]>([]);
   protected readonly available = computed(() => this.actions().filter((m) => m.targets.length && !m.excluded.length && m.inApp));
   protected readonly unavailable = computed(() => this.actions().filter((m) => !this.available().includes(m)));
+  /** The «Μη διαθέσιμες» list opens by itself when one of them can be fixed by deselecting documents. */
+  protected readonly offOpen = signal<boolean | null>(null);
+  protected readonly offShown = computed(
+    () => this.offOpen() ?? this.unavailable().some((m) => m.inApp && m.excluded.length > 0 && m.targets.length > 0),
+  );
 
   /** Loads the actions of the current selection each time the menu opens, then places it. */
   protected async onToggle(event: Event): Promise<void> {
     if ((event as ToggleEvent).newState !== 'open') {
       this.actions.set([]); // the next opening reflects the selection of that moment
       this.loaded.set(false);
+      this.offOpen.set(null);
       return;
     }
     this.place();

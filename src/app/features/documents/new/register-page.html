@@ -74,14 +74,16 @@
         @if (store.dirty()) {
           <span class="unsaved" role="status">{{ isEdit() ? 'Μη αποθηκευμένες αλλαγές' : 'Μη καταχωρισμένο' }}</span>
         }
-        <button type="button" class="btn" (click)="cancel()" [disabled]="store.saving()">Ακύρωση</button>
-        <button type="button" class="btn btn--primary" (click)="register()" [disabled]="!store.f() || store.saving()" [title]="saveLabel() + ' (Ctrl+S)'">
-          @if (store.saving()) {
-            <span class="spinner" aria-hidden="true"></span> {{ saveLabel() }}…
-          } @else {
-            {{ saveLabel() }}
-          }
-        </button>
+        <div class="head__save">
+          <button type="button" class="btn" (click)="cancel()" [disabled]="store.saving()">Ακύρωση</button>
+          <button type="button" class="btn btn--primary" (click)="register()" [disabled]="!store.f() || store.saving()" [title]="saveLabel() + ' (Ctrl+S)'">
+            @if (store.saving()) {
+              <span class="spinner" aria-hidden="true"></span> {{ saveLabel() }}…
+            } @else {
+              {{ saveLabel() }}
+            }
+          </button>
+        </div>
       </div>
     </header>
 

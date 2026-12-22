@@ -22,6 +22,11 @@ const step = async (name, fn) => {
   catch (e) { failed++; console.log(`FAIL ${name}: ${e.message.split('\n')[0]}`); await page.screenshot({ path: `${OUT}/fail-${name.replace(/\W+/g, '_')}.png` }); }
 };
 const expect = (cond, msg) => { if (!cond) throw new Error(msg); };
+/** The group picker in the header: open, choose by name. */
+const pickGroup = async (name) => {
+  await page.getByRole('button', { name: /^Υπηρεσία:/ }).click();
+  await page.getByRole('option', { name, exact: true }).click();
+};
 const param = (k) => new URL(page.url()).searchParams.get(k);
 // The list resource starts loading a frame after the URL changes: wait a moment, then until idle.
 const settled = async () => {
@@ -359,22 +364,22 @@ await step('keyboard: / focuses search, arrows move between rows', async () => {
 });
 
 await step('group 7 (employee): fewer folders, the last folder is remembered per group', async () => {
-  await page.selectOption('#group', '7');
+  await pickGroup('Τμήμα Μισθοδοσίας');
   await page.waitForURL(/f=0\.0\.GroupOwned/);
   await settled();
   await expand('Εισερχόμενα');
   await page.getByRole('link', { name: 'Εκκρεμή', exact: true }).waitFor();
   expect(!(await page.getByRole('link', { name: 'Χρεωμένα', exact: true }).count()), 'Χρεωμένα shown to employee');
   expect(!(await page.getByRole('button', { name: /Υφισταμένων υπηρεσιών/ }).count()), 'sub groups shown');
-  await page.selectOption('#group', '2');
+  await pickGroup('Κεντρικό Πρωτόκολλο');
   await page.waitForURL(/f=3\.0\.Global/);
 });
 
 await step('Υποθέσεις in a group without the module say so', async () => {
-  await page.selectOption('#group', '7');
+  await pickGroup('Τμήμα Μισθοδοσίας');
   await page.getByRole('link', { name: 'Υποθέσεις', exact: true }).click();
   await page.getByText('δεν χρησιμοποιεί υποθέσεις').waitFor();
-  await page.selectOption('#group', '2');
+  await pickGroup('Κεντρικό Πρωτόκολλο');
   await page.getByRole('link', { name: 'Έγγραφα', exact: true }).click();
   await page.waitForSelector('app-document-table a.row-link');
 });
@@ -391,6 +396,7 @@ await step('phone: cards, no horizontal scroll, drawer with folders', async () =
   await page.screenshot({ path: `${OUT}/d4-phone-drawer.png` });
   await page.locator('app-folder-nav').getByRole('link', { name: 'Κύρια' }).click();
   await page.waitForURL(/f=0\.0\.GroupOwned/);
+  await page.locator('.nav--open').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   expect(!(await page.locator('.nav--open').count()), 'drawer closed');
 });
 await step('phone: document view full screen', async () => {

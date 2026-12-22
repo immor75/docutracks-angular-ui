@@ -86,7 +86,8 @@ a.main:hover { text-decoration: underline; }
 .files li.current .linklike { color: var(--accent-darker); font-weight: 500; }
 .preview { height: max(420px, 62dvh); border: 1px solid var(--shade-3); border-radius: var(--r-md); overflow: hidden; background: var(--shade-1); }
 .preview iframe { width: 100%; height: 100%; border: 0; }
-.preview .skel { display: block; border-radius: 0; }
+.preview__wait { display: flex; align-items: center; justify-content: center; gap: var(--s-2); height: 100%; padding: var(--s-4); color: var(--secondary); font-size: var(--fs-small); text-align: center; }
+
 .preview p { padding: var(--s-4); }
 
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-small); }

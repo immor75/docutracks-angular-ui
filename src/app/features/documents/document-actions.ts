@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { DocumentAction } from '../../core/documents-models';
 import { CLASSIC } from '../../core/paths';
 import { Session } from '../../core/session';
@@ -32,6 +32,31 @@ const ICON: Record<string, IconName> = {
   UiViewHist: 'clock',
 };
 
+/** Sections of «Περισσότερα», in this order; what opens the classic UI goes last, on its own. */
+type Section = 'move' | 'inform' | 'create' | 'state' | 'view' | 'other' | 'classic';
+const SECTION_LABEL: Record<Section, string> = {
+  move: 'Διακίνηση',
+  inform: 'Ενημέρωση',
+  create: 'Δημιουργία',
+  state: 'Κατάσταση',
+  view: 'Στοιχεία και προβολή',
+  other: 'Άλλες',
+  classic: 'Στο κλασικό UI',
+};
+const SECTION_ORDER: Section[] = ['move', 'inform', 'create', 'state', 'view', 'other', 'classic'];
+const SECTION: Record<string, Section> = {
+  UiAssign: 'move', UiAssignForConsult: 'move', UiUnAssign: 'move', UiSend: 'move', UiSendToChild: 'move',
+  UiSendToFirstLevelChild: 'move', UiForwardMainProtocol: 'move', UiReturn: 'move', UiAnswer: 'move',
+  UiSendToSign: 'move', UiSign: 'move', UiUnSign: 'move',
+  UiNotify: 'inform', UiInform: 'inform', UiDiavgeiaPublish: 'inform',
+  UiClone: 'create', UiRepetition: 'create', UiCreateExactCopy: 'create', UiConvertSxedio: 'create',
+  UiArchive: 'state', UiUnArchive: 'state', UiFreeze: 'state', UiUnfreeze: 'state', UiCancel: 'state', UiDelete: 'state',
+  UiEdit: 'view', UiChangeCreator: 'view', UiViewHist: 'view', UiViewDocDetails: 'view',
+};
+/** Codes of other modules end with the action (ProtocolApp_FoldersModule_UiCreateFolder). */
+const sectionOf = (code: string, local: boolean): Section =>
+  !local ? 'classic' : (SECTION[code] ?? SECTION[code.slice(code.lastIndexOf('_') + 1)] ?? (/Folder/.test(code) ? 'create' : 'other'));
+
 /** In this UI already: the history tab here, dialogs (IN_APP) and pages (PAGE_ACTIONS). */
 const LOCAL = new Set(['UiViewHist']);
 const inApp = (code: string) => LOCAL.has(code) || IN_APP.has(code) || PAGE_ACTIONS.has(code);
@@ -62,47 +87,64 @@ let seq = 0;
         <app-icon name="more" [size]="18" />
         <span>Περισσότερα</span>
       </button>
-      <div
-        #menu
-        [id]="menuId"
-        tabindex="-1"
-        popover
-        class="menu"
-        role="menu"
-        aria-label="Ενέργειες εγγράφου"
-        (toggle)="onToggle($event)"
-        (keydown)="menuKey($event)"
-      >
-        @if (more().length) {
-          <p class="menu__title">Διαθέσιμες</p>
-          @for (a of more(); track a.Code) {
-            <a role="menuitem" class="item" [href]="href(a)" (click)="click($event, a)">
-              <app-icon [name]="icon(a)" [size]="16" />
-              <span>{{ a.Name }}</span>
-              @if (!isInApp(a)) {
-                <app-icon name="external" [size]="14" class="ext" /><span class="sr-only">(κλασικό UI)</span>
-              }
-            </a>
-          }
+      <div #menu [id]="menuId" popover class="menu" tabindex="-1" (toggle)="onToggle($event)" (keydown)="menuKey($event)">
+        @if (more().length > 9) {
+          <div class="menu__find">
+            <app-icon name="search" [size]="16" />
+            <input
+              type="search"
+              class="find"
+              placeholder="Αναζήτηση ενέργειας…"
+              aria-label="Αναζήτηση ενέργειας"
+              [attr.aria-controls]="menuId + '-list'"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+              (keydown)="findKey($event)"
+            />
+          </div>
         }
-        @if (off().length) {
-          <p class="menu__title">Μη διαθέσιμες τώρα</p>
-          @for (a of off(); track a.Code) {
-            <div role="menuitem" class="item item--off" aria-disabled="true" tabindex="-1">
-              <app-icon [name]="icon(a)" [size]="16" />
-              <span>
-                {{ a.Name }}
-                @if (a.Reason) {
-                  <small>{{ a.Reason }}</small>
-                }
-              </span>
+        <div role="menu" tabindex="-1" [id]="menuId + '-list'" aria-label="Ενέργειες εγγράφου">
+          @for (g of groups(); track g.key) {
+            <div role="group" [attr.aria-labelledby]="menuId + '-' + g.key">
+              <p class="menu__title" role="presentation" [id]="menuId + '-' + g.key">{{ g.label }}</p>
+              @for (a of g.items; track a.Code) {
+                <a role="menuitem" class="item" [href]="href(a)" (click)="click($event, a)">
+                  <app-icon [name]="icon(a)" [size]="16" />
+                  <span>{{ a.Name }}</span>
+                  @if (!isInApp(a)) {
+                    <app-icon name="external" [size]="14" class="ext" /><span class="sr-only">(κλασικό UI)</span>
+                  }
+                </a>
+              }
             </div>
           }
-        }
-        @if (anyClassic()) {
-          <p class="menu__note">
-            <app-icon name="external" [size]="14" /> Ανοίγουν στο κλασικό UI.
-          </p>
+          @if (off().length && !query()) {
+            <div role="group" aria-label="Μη διαθέσιμες τώρα" class="off">
+              <button
+                type="button"
+                role="menuitem"
+                class="off__toggle"
+                [attr.aria-expanded]="offOpen()"
+                (click)="offOpen.set(!offOpen())"
+              >
+                <span class="chev" aria-hidden="true"></span> Μη διαθέσιμες τώρα ({{ off().length }})
+              </button>
+              @for (a of off(); track a.Code) {
+                <div role="menuitem" class="item item--off" aria-disabled="true" tabindex="-1" [hidden]="!offOpen()">
+                  <app-icon [name]="icon(a)" [size]="16" />
+                  <span>
+                    {{ a.Name }}
+                    @if (a.Reason) {
+                      <small>{{ a.Reason }}</small>
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (query() && !groups().length) {
+          <p class="menu__empty" role="status">Καμία ενέργεια για «{{ query() }}».</p>
         }
       </div>
     }
@@ -113,6 +155,24 @@ let seq = 0;
       position: fixed; inset: auto; margin: 0; width: min(380px, calc(100vw - 32px)); max-height: min(70dvh, 560px); overflow: auto;
       padding: var(--s-2); border: 1px solid var(--shade-3); border-radius: var(--r-lg); background: var(--white); box-shadow: var(--shadow-2);
     }
+    .menu__find {
+      position: sticky; top: calc(-1 * var(--s-2)); z-index: 1; display: flex; align-items: center; gap: var(--s-2);
+      margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) var(--s-1); padding: var(--s-2) var(--s-3);
+      border-bottom: 1px solid var(--shade-2); background: var(--white); color: var(--secondary);
+    }
+    .find { flex: 1; min-width: 0; height: 30px; border: 0; background: transparent; font: inherit; font-size: var(--fs-small); color: var(--body); }
+    .find:focus { outline: none; }
+    .menu__empty { margin: var(--s-3) var(--s-2); font-size: var(--fs-small); color: var(--secondary); }
+    .off { margin-top: var(--s-1); border-top: 1px solid var(--shade-2); }
+    .off__toggle {
+      display: flex; align-items: center; gap: var(--s-2); width: 100%; margin: var(--s-1) 0 0; padding: var(--s-2);
+      border: 0; border-radius: var(--r-md); background: none; cursor: pointer; text-align: left;
+      font-size: var(--fs-tiny); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secondary);
+    }
+    .off__toggle:hover { background: var(--hover); }
+    .off__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .chev { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform 0.12s; }
+    .off__toggle[aria-expanded='true'] .chev { transform: rotate(45deg); }
     .menu__title { margin: var(--s-2) var(--s-2) var(--s-1); font-size: var(--fs-tiny); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secondary); }
     .menu__note { margin: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--shade-2); font-size: var(--fs-tiny); color: var(--secondary); }
     .item {
@@ -151,8 +211,19 @@ export class DocumentActions {
   protected readonly more = computed(() => this.enabled().filter((a) => !this.inline().includes(a)));
   protected readonly off = computed(() => this.actions().filter((a) => !a.Enabled));
 
-  /** Some enabled action in the menu still opens the classic UI: say so once, under the list. */
-  protected readonly anyClassic = computed(() => this.more().some((a) => !inApp(a.Code)));
+  /** Text typed in the menu's search box (long menus only). */
+  protected readonly query = signal('');
+  protected readonly offOpen = signal(false);
+  /** The menu's actions in sections, filtered by the search box. */
+  protected readonly groups = computed(() => {
+    const q = this.query().trim().toLocaleLowerCase('el');
+    const items = this.more().filter((a) => !q || a.Name.toLocaleLowerCase('el').includes(q));
+    return SECTION_ORDER.map((key) => ({
+      key,
+      label: SECTION_LABEL[key],
+      items: items.filter((a) => sectionOf(a.Code, inApp(a.Code)) === key),
+    })).filter((g) => g.items.length);
+  });
 
   protected isInApp(a: DocumentAction): boolean {
     return inApp(a.Code);
@@ -189,12 +260,21 @@ export class DocumentActions {
     const below = r.bottom + 4 + h <= window.innerHeight - 8;
     menu.style.left = `${left}px`;
     menu.style.top = `${below ? r.bottom + 4 : Math.max(8, r.top - 4 - h)}px`;
-    menu.querySelector<HTMLElement>('[role=menuitem]')?.focus();
+    this.query.set('');
+    (menu.querySelector<HTMLElement>('.find') ?? menu.querySelector<HTMLElement>('[role=menuitem]'))?.focus();
+  }
+
+  /** In the search box: Enter runs the first match. */
+  protected findKey(event: KeyboardEvent): void {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    this.menu()?.nativeElement.querySelector<HTMLElement>('a[role=menuitem]')?.click();
   }
 
   /** Arrows, Home and End move between items (WAI-ARIA menu). */
   protected menuKey(event: KeyboardEvent): void {
-    const items = [...(this.menu()?.nativeElement.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])];
+    if ((event.target as HTMLElement).classList.contains('find') && (event.key === 'Home' || event.key === 'End')) return;
+    const items = [...(this.menu()?.nativeElement.querySelectorAll<HTMLElement>('[role=menuitem]') ?? [])].filter((el) => !el.hidden);
     const i = items.indexOf(document.activeElement as HTMLElement);
     let next = -1;
     if (event.key === 'ArrowDown') next = (i + 1) % items.length;

@@ -52,8 +52,12 @@ h1 { margin: 0; font-size: var(--fs-h3); line-height: var(--lh-h3); font-weight:
   .tabs [role='tab'][aria-selected='true'] { background: transparent; border-bottom-color: var(--accent); }
   .unsaved { display: none; }
 }
-@media (max-width: 480px) {
-  .head { flex-wrap: wrap; }
-  .head__actions { width: 100%; }
-  .head__actions .btn { flex: 1; }
+/* Phones: Ακύρωση and the save button stay at the bottom of the screen, above the tabs. */
+@media (max-width: 640px) {
+  .page { padding-bottom: calc(var(--s-7) + 56px); }
+  .head__actions {
+    position: fixed; z-index: 6; left: 0; right: 0; bottom: var(--tabbar-h, 0px);
+    padding: var(--s-2) var(--s-4); background: var(--white); border-top: 1px solid var(--shade-3); box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+  }
+  .head__actions .btn { flex: 1; min-height: 40px; }
 }
