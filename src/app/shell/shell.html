@@ -2,8 +2,9 @@
 
 <!-- As the header of FolderUI (foldercontainer): logo and module title on the left, the group in the middle, tools on the right. -->
 <header class="bar">
-  <a class="brand" routerLink="/" title="Αρχική σελίδα">
-    <img class="brand__logo" src="img/docutracks-mark.svg" alt="Docutracks" width="30" height="26" />
+  <a class="brand" routerLink="/" aria-label="Docutracks, αρχική σελίδα" data-tip="Αρχική σελίδα">
+    <img class="brand__logo" src="img/docutracks-mark.svg" alt="" width="30" height="26" />
+    <span class="brand__name" aria-hidden="true">Docutracks</span>
   </a>
   <span class="module">{{ moduleTitle() }}</span>
 
