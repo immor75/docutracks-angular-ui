@@ -151,7 +151,7 @@ await step('sign one draft from its view, without digital signature', async () =
 });
 
 await step('mass remote signing: OTP, wrong OTP, then signed', async () => {
-  await go('3.23.Global');
+  await go('3.1.Global'); // also documents that others sign
   await page.getByRole('checkbox', { name: 'Επιλογή όλων στη σελίδα' }).check();
   await openMenu();
   await menu().getByRole('menuitem', { name: /^Αποεπιλογή .* για «Υπογραφή»/ }).click();
