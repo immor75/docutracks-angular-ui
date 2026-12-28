@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { CLASSIC, DOCUMENTS, FOLDERS, sectionOf } from '../core/paths';
+import { CLASSIC, DOCUMENTS, FOLDERS, PERSONAL, sectionOf } from '../core/paths';
 import { Session } from '../core/session';
 import { Icon, IconName } from '../ui/icon';
 import { ToastHost } from '../ui/toasts';
@@ -10,7 +10,7 @@ import { GroupPicker } from './group-picker';
 import { ShortcutsDialog } from './shortcuts-dialog';
 
 interface Section {
-  key: 'home' | 'documents' | 'folders';
+  key: 'home' | 'documents' | 'folders' | 'personal';
   path: string;
   label: string;
   icon: IconName;
@@ -19,7 +19,7 @@ interface Section {
 
 /**
  * Common frame of the app, as FolderUI: a header (logo, module title, group in the middle, classic UI
- * and user menu) and a rail on the left with one button per module (Αρχική, Έγγραφα, Υποθέσεις).
+ * and user menu) and a rail on the left with one button per module (Αρχική, Έγγραφα, Υποθέσεις, Ο φάκελός μου).
  * On small screens the rail gives way to icons in the header. The active section sets the accent
  * colour through `data-section`.
  */
@@ -49,6 +49,7 @@ export class Shell {
     { key: 'home', path: '/', label: 'Αρχική', icon: 'home', exact: true },
     { key: 'documents', path: DOCUMENTS, label: 'Έγγραφα', icon: 'file', exact: false },
     { key: 'folders', path: FOLDERS, label: 'Υποθέσεις', icon: 'folder', exact: false },
+    { key: 'personal', path: PERSONAL, label: 'Ο φάκελός μου', icon: 'folder-mine', exact: false },
   ];
 
   /** The tools of FolderUI's header; not connected yet. */
@@ -79,7 +80,9 @@ export class Shell {
   protected readonly classic = computed(() =>
     this.section() === FOLDERS
       ? { href: CLASSIC.folders, title: 'Άνοιγμα του υπάρχοντος FolderUI' }
-      : { href: CLASSIC.documents(this.session.groupId()), title: 'Άνοιγμα του υπάρχοντος καταλόγου εγγράφων' },
+      : this.section() === PERSONAL
+        ? { href: CLASSIC.personal(this.session.groupId()), title: 'Άνοιγμα των υπαρχόντων προσωπικών φακέλων' }
+        : { href: CLASSIC.documents(this.session.groupId()), title: 'Άνοιγμα του υπάρχοντος καταλόγου εγγράφων' },
   );
 
   protected readonly initials = computed(() =>

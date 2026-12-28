@@ -1,0 +1,100 @@
+<div class="address">
+  <button type="button" class="btn btn--ghost btn--icon only-narrow" aria-label="Φάκελοι" [attr.aria-expanded]="treeOpen()" aria-controls="ex-tree" (click)="treeOpen.set(!treeOpen())">
+    <app-icon name="menu" />
+  </button>
+  <div class="nav" role="group" aria-label="Πλοήγηση" data-tip-start>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Πίσω" data-tip="Πίσω (Alt+←)" [disabled]="!canBack()" (click)="back.emit()">
+      <app-icon name="back" />
+    </button>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Εμπρός" data-tip="Εμπρός (Alt+→)" [disabled]="!canForward()" (click)="forward.emit()">
+      <app-icon name="forward" />
+    </button>
+    <button type="button" class="btn btn--ghost btn--icon" aria-label="Επάνω" data-tip="Επάνω (Alt+↑)" [disabled]="!parent()" (click)="up()">
+      <app-icon name="outgoing" />
+    </button>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Ανανέωση" data-tip="Ανανέωση" (click)="refresh.emit()">
+      <app-icon name="refresh" />
+    </button>
+  </div>
+
+  <nav class="path" aria-label="Διαδρομή">
+    <ol>
+      @for (f of store.path(); track f.key; let last = $last) {
+        <li [class.last]="last">
+          @if (last) {
+            <h1 aria-current="page" [attr.title]="f.name">{{ f.name }}</h1>
+          } @else {
+            <button type="button" [class.is-drop]="store.dropKey() === f.key" (click)="enter(f.key)" (dragover)="store.dragOver($event, f)" (dragleave)="store.dropKey.set(null)" (drop)="crumbDrop($event, f)">
+              {{ f.name }}
+            </button>
+            <app-icon name="chevron-right" [size]="14" />
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <div class="search" role="search">
+    <app-icon name="search" [size]="18" />
+    <input #search type="search" autocomplete="off" placeholder="Αναζήτηση" aria-label="Αναζήτηση στους φακέλους" aria-keyshortcuts="/" [value]="query()" (input)="onSearch(search.value)" (keydown.enter)="onSearch(search.value, true)" (keydown.escape)="search.value = ''; onSearch('', true)" />
+  </div>
+</div>
+
+<div class="commands" role="toolbar" aria-label="Εντολές">
+  <button type="button" class="btn btn--ghost" [disabled]="!can('new')" (click)="run('new')"><app-icon name="folder-add" /> Νέος φάκελος</button>
+  <button type="button" class="btn btn--ghost" [disabled]="!can('add')" [attr.aria-label]="addLabel()" (click)="run('add')"><app-icon name="file-add" /> <span class="label">{{ addLabel() }}</span></button>
+  <span class="line" aria-hidden="true"></span>
+  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Αποκοπή" data-tip="Αποκοπή (Ctrl+X)" [disabled]="!can('cut')" (click)="run('cut')"><app-icon name="cut" /></button>
+  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Αντιγραφή" data-tip="Αντιγραφή (Ctrl+C)" [disabled]="!can('copy')" (click)="run('copy')"><app-icon name="copy" /></button>
+  <button type="button" class="btn btn--ghost btn--icon" aria-label="Επικόλληση" data-tip="Επικόλληση (Ctrl+V)" [disabled]="!can('paste')" (click)="run('paste')"><app-icon name="paste" /></button>
+  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Μετονομασία" data-tip="Μετονομασία (F2)" [disabled]="!can('rename')" (click)="run('rename')"><app-icon name="edit" /></button>
+  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Κοινή χρήση" data-tip="Κοινή χρήση" [disabled]="!can('share')" (click)="run('share')"><app-icon name="share" /></button>
+  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Διαγραφή" data-tip="Διαγραφή (Delete)" [disabled]="!can('remove')" (click)="run('remove')"><app-icon name="trash" /></button>
+  <span class="gap"></span>
+  @if (busy()) {
+    <span class="ring" role="status" aria-label="Σε εξέλιξη"></span>
+  }
+  <button type="button" class="btn btn--ghost btn--icon" aria-label="Ταξινόμηση" data-tip="Ταξινόμηση" aria-haspopup="menu" (click)="sortMenu($event)"><app-icon name="sort" /></button>
+  <div class="views" role="group" aria-label="Προβολή">
+    <button type="button" class="btn btn--ghost btn--icon" aria-label="Λεπτομέρειες" data-tip="Λεπτομέρειες" [attr.aria-pressed]="store.view() === 'details'" (click)="store.setView('details')"><app-icon name="list" /></button>
+    <button type="button" class="btn btn--ghost btn--icon" aria-label="Εικονίδια" data-tip="Εικονίδια" [attr.aria-pressed]="store.view() === 'icons'" (click)="store.setView('icons')"><app-icon name="grid" /></button>
+  </div>
+  <button type="button" class="btn btn--ghost btn--icon pane-toggle" aria-label="Παράθυρο λεπτομερειών" data-tip="Παράθυρο λεπτομερειών" data-tip-end [attr.aria-pressed]="pane()" (click)="togglePane()"><app-icon name="side-pane" /></button>
+</div>
+
+<div class="body" [class.body--pane]="pane()">
+  <app-explorer-tree id="ex-tree" [class.is-open]="treeOpen()" (go)="enter($event)" (transfer)="transfer.emit($event)" (menu)="treeMenu($event)" (named)="named($event)" (shortcut)="treeCommand($event)" />
+  @if (treeOpen()) {
+    <div class="scrim" aria-hidden="true" (click)="treeOpen.set(false)"></div>
+  }
+
+  <section class="content" aria-label="Περιεχόμενα">
+    @if (error(); as e) {
+      <div class="note" role="alert">
+        <app-icon name="alert" [size]="28" />
+        <p>{{ e }}</p>
+        <button type="button" class="btn" (click)="refresh.emit()">Δοκιμή ξανά</button>
+      </div>
+    }
+    <app-explorer-list [hidden]="!!error()" [loading]="loading()" (opened)="openEntry($event)" (transfer)="transfer.emit($event)" (named)="named($event)" (menu)="listMenu($event)" (shortcut)="listCommand($event)">
+      @if (store.results()) {
+        <p class="none">Δεν βρέθηκε τίποτα για «{{ query() }}».</p>
+      } @else {
+        <ng-content select="[explorer-empty]" />
+      }
+    </app-explorer-list>
+    <footer class="status">
+      <span role="status">{{ loading() ? 'Φόρτωση…' : status() }}</span>
+      @if (truncated()) {
+        <span>Εμφανίζονται τα πρώτα. Χρησιμοποιήστε την αναζήτηση για τα υπόλοιπα.</span>
+      }
+    </footer>
+  </section>
+
+  @if (pane()) {
+    <aside class="details" aria-label="Λεπτομέρειες επιλογής"><ng-content select="[explorer-details]" /></aside>
+  }
+</div>
+
+<app-explorer-menu (chosen)="menuChosen($event)" />
+<app-folder-chooser [folders]="folders()" [request]="choosing()" (chosen)="chosen($event)" (closed)="choosing.set(null)" />

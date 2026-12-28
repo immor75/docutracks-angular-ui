@@ -14,6 +14,13 @@ export const SHORTCUTS: { group: string; keys: string[]; text: string }[] = [
   { group: 'Προβολή', keys: ['s'], text: 'Σημαντικό' },
   { group: 'Προβολή', keys: ['u'], text: 'Μη αναγνωσμένο, πίσω στη λίστα' },
   { group: 'Προβολή', keys: ['Esc'], text: 'Κλείσιμο' },
+  { group: 'Ο φάκελός μου', keys: ['F2'], text: 'Μετονομασία' },
+  { group: 'Ο φάκελός μου', keys: ['Alt', 'N'], text: 'Νέος φάκελος' },
+  { group: 'Ο φάκελός μου', keys: ['Alt', '↑'], text: 'Στον επάνω φάκελο' },
+  { group: 'Ο φάκελός μου', keys: ['Ctrl', 'X'], text: 'Αποκοπή' },
+  { group: 'Ο φάκελός μου', keys: ['Ctrl', 'C'], text: 'Αντιγραφή' },
+  { group: 'Ο φάκελός μου', keys: ['Ctrl', 'V'], text: 'Επικόλληση' },
+  { group: 'Ο φάκελός μου', keys: ['Delete'], text: 'Διαγραφή ή αφαίρεση' },
   { group: 'Φόρμες', keys: ['Ctrl', 'S'], text: 'Αποθήκευση ή καταχώριση' },
   { group: 'Παντού', keys: ['?'], text: 'Αυτός ο κατάλογος' },
 ];
@@ -39,7 +46,7 @@ export const SHORTCUTS: { group: string; keys: string[]; text: string }[] = [
                 @for (k of s.keys; track k; let last = $last) {
                   <kbd>{{ k }}</kbd>
                   @if (!last) {
-                    <span class="sep">{{ s.keys[0] === 'Ctrl' ? '+' : '/' }}</span>
+                    <span class="sep">{{ ['Ctrl', 'Alt'].includes(s.keys[0]) ? '+' : '/' }}</span>
                   }
                 }
               </dt>

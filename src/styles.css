@@ -215,6 +215,7 @@ app-shell .tabbar { display: none; }
   }
   app-shell .tabbar__link[data-mod='documents'] { --mod: #366aa9; }
   app-shell .tabbar__link[data-mod='folders'] { --mod: #0b7a72; }
+  app-shell .tabbar__link[data-mod='personal'] { --mod: #4b4fb5; }
   app-shell .tabbar__link[data-mod='home'] { --mod: #4b5568; }
   app-shell .tabbar__link--active { color: var(--mod); font-weight: 600; }
   app-shell .tabbar__link--active::before {
@@ -247,6 +248,24 @@ app-shell .tabbar { display: none; }
   --accent-tint: rgba(12, 144, 136, 0.08);
   --accent-tint-strong: rgba(12, 144, 136, 0.16);
   --focus: 0 0 0 2px var(--white), 0 0 0 4px var(--accent);
+}
+
+/* Ο φάκελός μου. */
+[data-section='personal'] {
+  --accent: #5b5fc7;
+  --accent-dark: #4b4fb5;
+  --accent-darker: #3d4199;
+  --accent-tint: rgba(91, 95, 199, 0.08);
+  --accent-tint-strong: rgba(91, 95, 199, 0.16);
+  --focus: 0 0 0 2px var(--white), 0 0 0 4px var(--accent);
+}
+/* Folders of the explorer: yellow, as everyone knows them. */
+.ex-folder { color: #c98a00; }
+.ex-folder svg path { fill: #ffd86b; stroke-linejoin: round; }
+/* What follows the pointer while several entries of the explorer are dragged. */
+.ex-drag {
+  position: fixed; top: -100px; left: 0; padding: 6px 12px; border-radius: var(--r-pill);
+  background: #4b4fb5; color: var(--white); font-size: var(--fs-small); font-weight: 500;
 }
 
 /* Toggle marks (σημαντικό): the flag fills when on. */

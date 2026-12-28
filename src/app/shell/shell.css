@@ -69,7 +69,7 @@
 .rail__link {
   display: flex; flex-direction: column; align-items: center; gap: var(--s-1);
   width: calc(var(--rail-w) - var(--s-2)); padding: var(--s-1) 0; border-radius: var(--r-md);
-  color: var(--secondary); text-decoration: none; font-size: var(--fs-tiny); line-height: var(--lh-tiny);
+  color: var(--secondary); text-decoration: none; text-align: center; font-size: var(--fs-tiny); line-height: var(--lh-tiny);
 }
 .rail__icon {
   display: grid; place-items: center; width: 46px; height: 46px; border-radius: 10px;
@@ -79,6 +79,7 @@
 /* The colour of each module, as in FolderUI (documents-primary, primary-folder). */
 .rail__link[data-mod='documents'] { --mod: #4478b8; --mod-dark: #366aa9; }
 .rail__link[data-mod='folders'] { --mod: #0c9088; --mod-dark: #0b7a72; }
+.rail__link[data-mod='personal'] { --mod: #5b5fc7; --mod-dark: #4b4fb5; }
 .rail__link[data-mod='home'] { --mod: #586276; --mod-dark: #4b5568; }
 .rail__link--active .rail__icon { background: var(--mod); color: var(--white); }
 .rail__link--active:hover .rail__icon { background: var(--mod-dark); }

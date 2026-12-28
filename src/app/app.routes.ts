@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { signedIn } from './core/http';
-import { DOCUMENTS, FOLDERS } from './core/paths';
+import { DOCUMENTS, FOLDERS, PERSONAL } from './core/paths';
 import { Shell } from './shell/shell';
 
 /**
@@ -31,6 +31,11 @@ export const routes: Routes = [
       },
       { path: FOLDERS.slice(1), loadChildren: () => import('./features/folders/folders.routes').then((m) => m.FOLDER_ROUTES) },
       { path: DOCUMENTS.slice(1), loadChildren: () => import('./features/documents/documents.routes').then((m) => m.DOCUMENT_ROUTES) },
+      {
+        path: PERSONAL.slice(1),
+        title: 'Ο φάκελός μου · Docutracks',
+        loadComponent: () => import('./features/personal/personal-page').then((m) => m.PersonalPage),
+      },
       {
         path: 'new',
         redirectTo: ({ queryParams }) => inject(Router).createUrlTree([FOLDERS, 'new'], { queryParams }),

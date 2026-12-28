@@ -311,6 +311,9 @@ export function resetDocuments() {
   resetActions();
 }
 
+/** For the personal folders (personal.mjs). */
+export const allDocuments = () => docs;
+
 export const documentCount = () => docs.length;
 
 const RELATION_ANSWER = 'Απάντηση σε';

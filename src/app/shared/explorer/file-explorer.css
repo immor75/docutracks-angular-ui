@@ -1,0 +1,70 @@
+:host { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--white); container-type: inline-size; }
+
+.address, .commands { flex: none; display: flex; align-items: center; gap: var(--s-1); padding: var(--s-2) var(--s-3); }
+.commands { padding-block: var(--s-1); border-block: 1px solid var(--shade-3); background: var(--shade-1alt); }
+.nav, .views { display: flex; flex: none; }
+
+.path { flex: 1; min-width: 0; height: 36px; padding: 0 var(--s-2); border: 1px solid var(--shade-4); border-radius: var(--r-md); }
+.path ol { display: flex; align-items: center; height: 100%; margin: 0; padding: 0; list-style: none; }
+.path li { display: flex; align-items: center; min-width: 32px; color: var(--shade-6); }
+.path li.last { flex: 0 1 auto; min-width: 60px; }
+.path h1, .path button { margin: 0; padding: 0 var(--s-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small); line-height: 28px; }
+.path h1 { color: var(--body); font-weight: 550; }
+.path button { border: 0; border-radius: var(--r-sm); background: none; color: var(--body); cursor: pointer; }
+.path button:hover { background: var(--hover); }
+.path button.is-drop { background: var(--accent-tint-strong); box-shadow: inset 0 0 0 2px var(--accent); }
+
+.search {
+  flex: none; display: flex; align-items: center; gap: var(--s-2); width: 240px; height: 36px; margin-left: var(--s-1); padding-left: var(--s-3);
+  border: 1px solid var(--shade-4); border-radius: var(--r-md); color: var(--shade-6);
+}
+.search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; font-size: var(--fs-small); }
+.search input:focus { outline: none; box-shadow: none; }
+.search input::placeholder { color: var(--secondary); opacity: 1; }
+
+.line { flex: none; width: 1px; height: 22px; margin: 0 var(--s-1); background: var(--shade-4); }
+.gap { flex: 1; }
+
+.body { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); }
+.body--pane { grid-template-columns: 260px minmax(0, 1fr) 300px; }
+app-explorer-tree { border-right: 1px solid var(--shade-3); }
+.content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+app-explorer-list { flex: 1; }
+app-explorer-list[hidden] { display: none; }
+.details { overflow: auto; border-left: 1px solid var(--shade-3); }
+.status {
+  flex: none; display: flex; justify-content: space-between; gap: var(--s-3); padding: 4px var(--s-4);
+  border-top: 1px solid var(--shade-3); color: var(--secondary); font-size: var(--fs-tiny); line-height: var(--lh-tiny);
+}
+.note { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--s-2); padding: var(--s-4); color: var(--secondary); text-align: center; }
+.note p, .none { margin: 0; }
+.none { color: var(--secondary); }
+.only-narrow { display: none; }
+
+@container (max-width: 1040px) {
+  .body--pane { grid-template-columns: 240px minmax(0, 1fr); }
+  .details, .pane-toggle { display: none; }
+}
+@container (max-width: 720px) {
+  .body, .body--pane { grid-template-columns: minmax(0, 1fr); }
+  .only-narrow { display: inline-flex; }
+  .wide-only { display: none; }
+  .address { flex-wrap: wrap; }
+  .path { border-color: transparent; padding: 0; }
+  .path li:not(.last) { display: none; }
+  .path h1 { font-size: var(--fs-body); }
+  .search { width: 100%; margin: 0; }
+  app-explorer-tree {
+    position: absolute; inset: 0 auto 0 0; z-index: 6; display: none; width: min(320px, 86%); border: 0;
+    background: var(--white); box-shadow: var(--shadow-2);
+  }
+  app-explorer-tree.is-open { display: block; }
+  .scrim { position: absolute; inset: 0; z-index: 5; background: rgba(0, 0, 0, 0.32); }
+  .commands { padding-inline: var(--s-2); }
+  .commands .btn:not(.btn--icon) { padding: 0 var(--s-2); }
+}
+@container (max-width: 480px) {
+  /* Only what a phone has room for; the rest is in the «⋯» of each row. */
+  .line, .commands .label { display: none; }
+}

@@ -1,0 +1,54 @@
+<app-file-explorer
+  [folders]="folders()"
+  [items]="items()"
+  [current]="current()"
+  [results]="results()"
+  [query]="query()"
+  [loading]="loading()"
+  [error]="error()"
+  [busy]="busy()"
+  [canBack]="canBack()"
+  [canForward]="canForward()"
+  [truncated]="truncated()"
+  (navigated)="go($event)"
+  (opened)="open($event)"
+  (back)="back()"
+  (forward)="forward()"
+  (refresh)="reload()"
+  (searched)="search($event)"
+  (created)="create($event)"
+  (renamed)="rename($event)"
+  (transfer)="transfer($event)"
+  (removed)="remove($event)"
+  (shared)="sharing.set($event)"
+  (added)="adding.set($event)"
+  (selection)="selection.set($event)"
+>
+  <div explorer-empty class="empty">
+    <app-icon name="folder-open" [size]="48" />
+    @if (folder()?.root) {
+      <p>Δεν υπάρχουν φάκελοι εδώ ακόμη. Με «Νέος φάκελος» φτιάχνετε τη δική σας δομή.</p>
+    } @else {
+      <p>Ο φάκελος είναι άδειος. Προσθέστε έγγραφα ή σύρετέ τα εδώ από άλλον φάκελο.</p>
+    }
+  </div>
+  <app-entry-details explorer-details [selection]="selection()" [folder]="folder()" (opened)="open($event)" />
+</app-file-explorer>
+
+<app-add-documents-dialog [folder]="adding()" (chosen)="added($event)" (closed)="adding.set(null)" />
+<app-share-dialog [folder]="sharing()" (saved)="shareSaved()" (closed)="sharing.set(null)" />
+
+<app-sheet [open]="removing() !== null" [heading]="removingFolders().length === 1 ? 'Διαγραφή φακέλου' : 'Διαγραφή φακέλων'" (closed)="removing.set(null)">
+  <p class="confirm">
+    @if (removingFolders().length === 1) {
+      Να διαγραφεί ο φάκελος «{{ removingFolders()[0].name }}» μαζί με τους υποφακέλους του;
+    } @else {
+      Να διαγραφούν {{ removingFolders().length }} φάκελοι μαζί με τους υποφακέλους τους;
+    }
+  </p>
+  <p class="confirm">Τα έγγραφα δεν διαγράφονται. Βγαίνουν από τον φάκελο και μένουν κανονικά στο Docutracks. Η διαγραφή του φακέλου δεν αναιρείται.</p>
+  <ng-container sheet-footer>
+    <button type="button" class="btn" (click)="removing.set(null)">Άκυρο</button>
+    <button type="button" class="btn btn--primary danger" (click)="confirmRemove()">Διαγραφή</button>
+  </ng-container>
+</app-sheet>

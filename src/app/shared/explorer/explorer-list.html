@@ -1,0 +1,111 @@
+<div
+  #grid
+  class="grid"
+  role="grid"
+  aria-multiselectable="true"
+  [attr.aria-label]="store.results() ? 'Αποτελέσματα αναζήτησης' : 'Περιεχόμενα: ' + (store.folder()?.name ?? '')"
+  [attr.aria-busy]="loading()"
+  [attr.tabindex]="store.entries().length ? -1 : 0"
+  [class.is-drop]="!store.results() && store.dropKey() === store.current()"
+  (keydown)="onKey($event)"
+  (pointerdown)="startBand($event)"
+  (contextmenu)="context($event, null)"
+  (dragover)="store.dragOver($event, dropTarget(null))"
+  (dragleave)="store.dropKey.set(null)"
+  (drop)="drop($event, dropTarget(null))"
+>
+  <div class="head" role="row">
+    <span class="cell cell--tick" role="columnheader"><span class="sr-only">Επιλογή</span></span>
+    @for (c of columns; track c.key) {
+      <span [class]="'cell cell--' + c.key" role="columnheader" [attr.aria-sort]="ariaSort(c.key)">
+        <button type="button" class="sort" (click)="store.setSort(c.key)">
+          {{ c.label }}
+          @if (ariaSort(c.key) !== 'none') {
+            <app-icon [name]="store.sort().dir === 1 ? 'chevron-up' : 'chevron-down'" [size]="14" />
+          }
+        </button>
+      </span>
+    }
+    <span class="cell cell--more" role="columnheader"><span class="sr-only">Ενέργειες</span></span>
+  </div>
+
+  @if (store.naming()?.key === null) {
+    <div class="row is-selected" role="row">
+      <span class="cell cell--tick" role="gridcell"></span>
+      <span class="cell cell--name" role="gridcell">
+        <app-icon class="ico ex-folder" name="folder" [size]="store.view() === 'icons' ? 56 : 20" />
+        <app-name-edit [value]="store.naming()!.value" [siblings]="store.siblings()" label="Όνομα νέου φακέλου" (done)="named.emit($event)" (cancelled)="store.naming.set(null)" />
+      </span>
+    </div>
+  }
+
+  @if (loading()) {
+    @for (w of [42, 60, 35, 52, 47]; track $index) {
+      <div class="row row--skel" role="row">
+        <span class="cell cell--name" role="gridcell"><span class="skel" [style.width.%]="w"></span></span>
+      </div>
+    }
+  } @else {
+    @for (e of store.entries(); track e.key) {
+      <!-- Keyboard: the grid's (keydown). -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+      <div
+        class="row"
+        role="row"
+        [class.is-selected]="store.selectedKeys().has(e.key)"
+        [class.is-drop]="store.dropKey() === e.key"
+        [class.is-cut]="store.isCut(e.key)"
+        [attr.data-key]="e.key"
+        [attr.aria-selected]="store.selectedKeys().has(e.key)"
+        [attr.tabindex]="e.key === tabKey() ? 0 : -1"
+        [draggable]="!renaming(e)"
+        (click)="click($event, e)"
+        (dblclick)="opened.emit(e)"
+        (contextmenu)="context($event, e)"
+        (dragstart)="dragStart($event, e)"
+        (dragend)="store.endDrag()"
+        (dragover)="store.dragOver($event, dropTarget(e))"
+        (drop)="drop($event, dropTarget(e))"
+      >
+        <span class="cell cell--tick" role="gridcell">
+          <input type="checkbox" tabindex="-1" [checked]="store.selectedKeys().has(e.key)" [attr.aria-label]="'Επιλογή: ' + e.name" (click)="tick($event, e)" (dblclick)="$event.stopPropagation()" />
+        </span>
+        <span class="cell cell--name" role="gridcell">
+          <span class="ico-wrap">
+            <app-icon [class]="isFolder(e) ? 'ico ex-folder' : 'ico'" [name]="isFolder(e) ? 'folder' : e.icon" [size]="store.view() === 'icons' ? 56 : 20" />
+            @if (isFolder(e) && e.shared) {
+              <span class="badge-shared" title="Κοινόχρηστος"><app-icon name="users" [size]="store.view() === 'icons' ? 16 : 11" /><span class="sr-only">Κοινόχρηστος</span></span>
+            }
+          </span>
+          @if (renaming(e)) {
+            <app-name-edit [value]="store.naming()!.value" [siblings]="store.siblings()" (done)="named.emit($event)" (cancelled)="store.naming.set(null); focusList()" />
+          } @else {
+            <span class="text">
+              <span class="name" [attr.title]="e.name">{{ e.name }}</span>
+              @if (store.results()) {
+                <small class="place">{{ place(e) }}</small>
+              }
+              <small class="sub">{{ typeOf(e) }}@if (date(e)) { · {{ date(e) }}}</small>
+            </span>
+          }
+        </span>
+        <span class="cell cell--type" role="gridcell">{{ typeOf(e) }}</span>
+        <span class="cell cell--number" role="gridcell">{{ isFolder(e) ? '' : e.number }}</span>
+        <span class="cell cell--modified" role="gridcell">{{ date(e) }}</span>
+        <span class="cell cell--more" role="gridcell">
+          <button type="button" class="more" tabindex="-1" [attr.aria-label]="'Ενέργειες: ' + e.name" (click)="more($event, e)" (dblclick)="$event.stopPropagation()">
+            <app-icon name="more" [size]="18" />
+          </button>
+        </span>
+      </div>
+    }
+  }
+
+  @if (band(); as b) {
+    <div class="band" [style.left.px]="b.left" [style.top.px]="b.top" [style.width.px]="b.width" [style.height.px]="b.height"></div>
+  }
+</div>
+
+@if (!loading() && !store.entries().length && store.naming() === null) {
+  <div class="empty"><ng-content /></div>
+}

@@ -4,6 +4,8 @@
  */
 export const FOLDERS = '/folders';
 export const DOCUMENTS = '/documents';
+/** «Ο φάκελός μου»: the user's personal folders. */
+export const PERSONAL = '/personal';
 
 /** Id of the folder open in the side panel, from `/folders/<id>?…` (not `/folders/<id>/edit`). */
 export function openFolderId(url: string): number | null {
@@ -21,6 +23,7 @@ export function openDocumentId(url: string): number | null {
 export function sectionOf(url: string): string {
   if (url.startsWith(FOLDERS)) return FOLDERS;
   if (url.startsWith(DOCUMENTS)) return DOCUMENTS;
+  if (url.startsWith(PERSONAL)) return PERSONAL;
   return '/';
 }
 
@@ -28,6 +31,7 @@ export function sectionOf(url: string): string {
 export const CLASSIC = {
   folders: '/apps/folder',
   documents: (groupId: number | null) => (groupId ? `/el/List/${groupId}` : '/el/List'),
+  personal: (groupId: number | null) => `/el/PersonalFoldersModule/${groupId ?? 0}`,
   newDocument: (groupId: number | null) => `/el/Document/${groupId ?? 0}/UiNew/UiNewSelection`,
   viewDocument: (groupId: number | null, id: number) => `/el/Document/${groupId ?? 0}/UiViewDoc/${id}`,
   /**

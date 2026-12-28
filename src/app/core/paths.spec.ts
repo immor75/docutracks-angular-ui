@@ -13,6 +13,7 @@ describe('paths', () => {
   it('maps a URL to its section', () => {
     expect(sectionOf('/folders/42?t=1')).toBe('/folders');
     expect(sectionOf('/documents')).toBe('/documents');
+    expect(sectionOf('/personal?f=12')).toBe('/personal');
     expect(sectionOf('/')).toBe('/');
   });
 
