@@ -125,10 +125,10 @@ export class ActionRunner {
     return false;
   }
 
-  /** Delete closes the panel of the deleted folder; clone opens the copy. */
+  /** Delete and «Επιστροφή κοινοποίησης» close the panel, as the folder is no longer the user's to see; clone opens the copy. */
   private afterSuccess(open: OpenAction, results: { target: ActionTarget; res: unknown }[]): void {
     const openId = openFolderId(this.router.url);
-    if (open.code.endsWith('_UiDelete') && openId && open.targets.some((t) => t.id === openId)) {
+    if (/_Ui(Delete|ReturnMyShare)$/.test(open.code) && openId && open.targets.some((t) => t.id === openId)) {
       void this.router.navigate([FOLDERS], { queryParamsHandling: 'preserve' });
     }
     if (open.code.endsWith('_UiClone') && results.length === 1) {

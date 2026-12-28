@@ -9,7 +9,7 @@ import { zip } from './zip.mjs';
 import {
   describe as describeRegistration, editForm, signatureChain, kindForm, kindsTree, metadataForm, newTypes, prefilledForm, registerForm, storeTemp, validate, valuesOf,
 } from './documents-register.mjs';
-import { formFor, hasForm, resetActions, runOn, signCredentials, signForm, signOne, signOtp, thematicFolders } from './documents-actions.mjs';
+import { formFor, hasForm, resetActions, runOn, signCredentials, signForm, signOne, signOtp, thematicFolders, lookup } from './documents-actions.mjs';
 import { actionsFor, fileOwner, historyOf, pdfFor, viewOf } from './documents-view.mjs';
 
 const send = (...args) => (json(...args), true);
@@ -682,6 +682,8 @@ export function handleDocuments({ req, res, path, url, body, buf }) {
     });
     return send(res, 200, { Success: true, Payload: { Results } });
   }
+  const source = /^\/services\/v2\/documents\/lookup\/([\w-]+)\/$/.exec(path);
+  if (source) return send(res, 200, { Success: true, Payload: lookup(source[1], url.searchParams.get('Search')) });
   if (path === '/services/v2/documents/thematic-folders/') {
     return send(res, 200, { Success: true, Payload: thematicFolders(url.searchParams.get('Search')) });
   }
@@ -718,7 +720,8 @@ export function handleDocuments({ req, res, path, url, body, buf }) {
       Payload: {
         Documents: ids.map((id) => {
           const d = docs.find((x) => x.id === id && x.group === body.GroupId);
-          return { DocumentId: id, Actions: d ? actionsFor(d) : [] };
+          // As the API: every action of the open document, only the mass ones for a selection.
+          return { DocumentId: id, Actions: d ? actionsFor(d).filter((a) => body.Open || a.Mass) : [] };
         }),
       },
     });

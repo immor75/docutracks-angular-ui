@@ -20,6 +20,7 @@ import {
   SignOtpRequest,
   SignRequest,
   SearchDocumentsPayload,
+  LookupItem,
   ThematicFolder,
   SearchDocumentsRequest,
 } from './documents-models';
@@ -36,6 +37,7 @@ const API = {
   actionData: (code: string) => `/services/v2/documents/action-data/${encodeURIComponent(code)}`,
   action: '/services/v2/documents/action',
   thematicFolders: '/services/v2/documents/thematic-folders',
+  lookup: (source: string) => `/services/v2/documents/lookup/${source}`,
   signData: '/services/v2/documents/sign-data',
   signOtp: '/services/v2/documents/sign/otp',
   sign: '/services/v2/documents/sign',
@@ -103,11 +105,11 @@ export class DocumentsApi {
     );
   }
 
-  /** Actions of one document, with the reason when one cannot run. */
+  /** Actions of the document on screen (the server marks it as read), with the reason when one cannot run. */
   actions(groupId: number, id: number): Observable<DocumentAction[]> {
     return this.docs.get(`a:${groupId}:${id}`, () =>
       this.http
-        .post<Envelope<DocumentActionsPayload>>(API.actions, { GroupId: groupId, DocumentIds: [id] })
+        .post<Envelope<DocumentActionsPayload>>(API.actions, { GroupId: groupId, DocumentIds: [id], Open: true })
         .pipe(map((r) => unwrap(r).Documents.find((d) => d.DocumentId === id)?.Actions ?? [])),
     );
   }
@@ -185,6 +187,13 @@ export class DocumentsApi {
         .get<Envelope<ThematicFolder[]>>(API.thematicFolders, { params: { GroupId: groupId, Search: search } })
         .pipe(map(unwrap)),
     );
+  }
+
+  /** A catalogue searched on the server (procedures of ΜΙΤΟΣ for politis.gov.gr). */
+  lookup(groupId: number, source: string, search: string): Observable<LookupItem[]> {
+    return this.http
+      .get<Envelope<LookupItem[]>>(API.lookup(source), { params: { GroupId: groupId, Search: search } })
+      .pipe(map(unwrap));
   }
 
   /** Drops cached list pages only (e.g. after marking a document as read). */

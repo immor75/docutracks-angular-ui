@@ -39,7 +39,7 @@
     } @else if (actions.error()) {
       <p class="muted small">Οι ενέργειες δεν φορτώθηκαν. <button type="button" class="linklike" (click)="actions.reload()">Δοκιμάστε ξανά</button></p>
     } @else if (actions.hasValue()) {
-      <app-action-menu [actions]="actions.value()" [inlineCount]="3" (run)="runAction($event)" />
+      <app-action-menu [actions]="allActions()" [inlineCount]="3" (run)="runAction($event)" />
     }
   </div>
 </header>

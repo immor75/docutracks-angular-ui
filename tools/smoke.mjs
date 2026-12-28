@@ -65,7 +65,7 @@ await step('Στήλες: hide a column, compact rows, back to default', async (
   await page.keyboard.press('Escape');
   await page.locator('app-folder-table th.c-owner').waitFor();
   await page.locator('app-folder-table th.c-created').waitFor({ state: 'detached', timeout: 3000 });
-  expect(!(await page.locator('app-folder-table table.compact').count()), 'comfortable again');
+  await page.locator('app-folder-table table.compact').waitFor({ state: 'detached', timeout: 3000 });
 });
 await page.waitForTimeout(800);
 await fetch(`${BASE}/__mock/reset/`);

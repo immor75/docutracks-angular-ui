@@ -13,14 +13,17 @@ import {
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { of, switchMap } from 'rxjs';
 import { FoldersApi } from '../../core/folders-api';
 import { errorMessage } from '../../core/http';
+import { LicensingApi, isLicensingCase } from '../../core/licensing-api';
 import { FolderModule, UiAction } from '../../core/models';
 import { Session } from '../../core/session';
 import { Icon } from '../../ui/icon';
 import { ActionMenu } from '../actions/action-menu';
 import { EditorApi } from '../editor/editor-api';
 import { ParticularItem, ParticularsView, particularItems } from './particulars-view';
+import { LICENSING } from '../actions/action-catalog';
 import { ActionRunner } from '../actions/action-runner';
 import { FolderListStore } from '../folders/folder-list.store';
 import { dash, formatDate, parseDate, personName, statusKind } from '../../shared/format';
@@ -54,6 +57,7 @@ export class FolderDetail {
   protected readonly list = inject(FolderListStore);
   private readonly editorApi = inject(EditorApi);
   private readonly runner = inject(ActionRunner);
+  private readonly licensingApi = inject(LicensingApi);
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   protected readonly dash = dash;
@@ -74,6 +78,25 @@ export class FolderDetail {
       return userId && groupId ? { userId, groupId, id: this.id() } : undefined;
     },
     stream: ({ params }) => this.api.actions(params.userId, params.groupId, params.id),
+  });
+
+  /** Licences of ΡΑΕ: what the licensing module lets this user do with the case. */
+  protected readonly licensing = rxResource({
+    params: () => {
+      const f = this.f();
+      return f && isLicensingCase(f) ? { id: f.IdFolder, number: f.CaseNumber } : undefined;
+    },
+    stream: ({ params }) =>
+      this.licensingApi.license(params.id, params.number).pipe(switchMap((l) => (l ? this.licensingApi.actions(l) : of([] as UiAction[])))),
+  });
+
+  /** For a licence, the licensing module's version of an action replaces the general one. */
+  protected readonly allActions = computed<UiAction[]>(() => {
+    const own = this.actions.hasValue() ? this.actions.value() : [];
+    const licensing = this.licensing.hasValue() ? this.licensing.value() : [];
+    if (!licensing.length) return own;
+    const replaced = new Set(licensing.map((a) => a.UiActionCode.slice(LICENSING.length).replace('TakeControl', 'TakeOwnership')));
+    return [...licensing, ...own.filter((a) => !replaced.has(a.UiActionCode.replace(/^.*_(Ui)?/, '')))];
   });
 
   /** The list row, shown at once while the full folder loads. */

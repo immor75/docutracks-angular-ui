@@ -21,6 +21,7 @@ const API = {
   assign: '/services/v2/folders/assign/',
   share: '/services/v2/folders/share/',
   changeType: '/services/v2/folders/change-type/',
+  notifyDocuments: '/services/v2/folders/folder-document-notify/',
   massivePrint: '/services/v2/folders/massive-print/',
   usersToAssign: '/services/v2/folders/users-to-assign',
   orgTree: '/services/organization/get-organization-tree',
@@ -30,7 +31,7 @@ const API = {
     '/services/user/GetConfigKeyValues/?Keys=EnableShareFolderToUsers&Keys=MaxCommentLength&Keys=FolderArchiveAutoCompleteComment',
 } as const;
 
-export type ActionEndpoint = 'action' | 'assign' | 'share' | 'changeType';
+export type ActionEndpoint = 'action' | 'assign' | 'share' | 'changeType' | 'notifyDocuments';
 
 export interface ActionConfig {
   maxComment: number;

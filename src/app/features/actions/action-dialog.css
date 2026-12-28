@@ -61,3 +61,11 @@
   .dlg__body { flex: 1; align-content: start; }
   .dlg__foot .btn { flex: 1; }
 }
+
+/* Licences */
+.field-err { margin: 0; color: var(--notice-dark); font-size: var(--fs-small); }
+.picked { display: grid; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
+.picked li {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 2px 4px 2px var(--s-3);
+  border-radius: var(--r-md); background: var(--accent-tint); color: var(--accent-darker); font-size: var(--fs-small);
+}

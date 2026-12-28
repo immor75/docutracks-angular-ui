@@ -18,6 +18,7 @@ import { NavPrefs } from '../../core/nav-prefs';
 import { Session } from '../../core/session';
 import { specFor } from '../actions/action-catalog';
 import { ActionDialog } from '../actions/action-dialog';
+import { LicensingDialog } from '../actions/licensing-dialog';
 import { ActionMenu } from '../actions/action-menu';
 import { ActionRunner } from '../actions/action-runner';
 import { errorMessage } from '../../core/http';
@@ -41,7 +42,7 @@ interface Chip {
 
 @Component({
   selector: 'app-folder-list-page',
-  imports: [RouterOutlet, Icon, TypeNav, FolderTable, Pager, FiltersPanel, ActionMenu, ActionDialog, ScrollEdges, ColumnsPanel],
+  imports: [RouterOutlet, Icon, TypeNav, FolderTable, Pager, FiltersPanel, ActionMenu, ActionDialog, LicensingDialog, ScrollEdges, ColumnsPanel],
   providers: [FolderQuery, FolderListStore, ActionRunner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './list-page.html',

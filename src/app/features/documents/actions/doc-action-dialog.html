@@ -34,7 +34,7 @@
               <span>{{ a.Classic }}</span>
             </p>
           } @else {
-            @for (fld of a.Fields; track fld.Key) {
+            @for (fld of fields(); track fld.Key) {
               <div class="field" [attr.data-field]="fld.Key">
                 @switch (fld.Kind) {
                   @case ('comment') {
@@ -58,7 +58,12 @@
                     >
                   }
                   @case ('select') {
-                    <label class="label" [for]="fieldId(fld.Key)">{{ fld.Label }}</label>
+                    <label class="label" [for]="fieldId(fld.Key)">
+                      {{ fld.Label }}
+                      @if (isRequired(fld)) {
+                        <span class="req">(υποχρεωτικό)</span>
+                      }
+                    </label>
                     <select
                       class="input"
                       [id]="fieldId(fld.Key)"
@@ -80,6 +85,110 @@
                         </option>
                       }
                     </select>
+                  }
+                  @case ('text') {
+                    <label class="label" [for]="fieldId(fld.Key)">
+                      {{ fld.Label }}
+                      @if (isRequired(fld)) {
+                        <span class="req">(υποχρεωτικό)</span>
+                      }
+                    </label>
+                    <input
+                      type="text"
+                      class="input"
+                      autocomplete="off"
+                      [id]="fieldId(fld.Key)"
+                      [attr.maxlength]="fld.MaxLength || null"
+                      [value]="state().text[fld.Key] ?? ''"
+                      (input)="setText(fld.Key, $any($event.target).value)"
+                      [attr.aria-required]="isRequired(fld) || null"
+                      [attr.aria-invalid]="!!invalid()[fld.Key] || null"
+                      [attr.aria-describedby]="describedBy(fld)"
+                    />
+                  }
+                  @case ('date') {
+                    <label class="label" [for]="fieldId(fld.Key)">
+                      {{ fld.Label }}
+                      @if (isRequired(fld)) {
+                        <span class="req">(υποχρεωτικό)</span>
+                      }
+                    </label>
+                    <app-date-input
+                      [inputId]="fieldId(fld.Key)"
+                      [value]="state().text[fld.Key]"
+                      [invalid]="!!invalid()[fld.Key]"
+                      [describedBy]="describedBy(fld)"
+                      (dateChange)="setText(fld.Key, $event ?? '')"
+                    />
+                  }
+                  @case ('radio') {
+                    <fieldset class="choice" [attr.aria-describedby]="describedBy(fld)">
+                      <legend class="label">
+                        {{ fld.Label }}
+                        @if (isRequired(fld)) {
+                          <span class="req">(υποχρεωτικό)</span>
+                        }
+                      </legend>
+                      @for (o of fld.Options; track o.Id) {
+                        <label class="check">
+                          <input
+                            type="radio"
+                            [name]="fieldId(fld.Key)"
+                            [value]="o.Id"
+                            [checked]="o.Id === state().select[fld.Key]"
+                            (change)="setSelect(fld.Key, $any($event.target).value)"
+                          />
+                          {{ o.Label }}
+                        </label>
+                      }
+                    </fieldset>
+                  }
+                  @case ('files') {
+                    <div role="group" class="files" [attr.aria-labelledby]="fieldId(fld.Key)">
+                      <span class="label" [id]="fieldId(fld.Key)">
+                        {{ fld.Label }}
+                        @if (isRequired(fld)) {
+                          <span class="req">(υποχρεωτικό)</span>
+                        }
+                      </span>
+                      <app-files-field
+                        [field]="filesField(fld)"
+                        [value]="state().files[fld.Key] ?? []"
+                        [invalid]="!!invalid()[fld.Key]"
+                        [describedBy]="describedBy(fld)"
+                        (valueChange)="setFiles(fld.Key, $event)"
+                        (busy)="setUploads(fld.Key, $event)"
+                      />
+                    </div>
+                  }
+                  @case ('warning') {
+                    <p class="warn" role="status"><app-icon name="alert" [size]="18" /><span>{{ fld.Label }}</span></p>
+                  }
+                  @case ('search') {
+                    <label class="label" [for]="fieldId(fld.Key)">
+                      {{ fld.Label }}
+                      @if (isRequired(fld)) {
+                        <span class="req">(υποχρεωτικό)</span>
+                      }
+                    </label>
+                    <app-lookup-picker
+                      [search]="searchOf(fld.Source)"
+                      [inputId]="fieldId(fld.Key)"
+                      [invalid]="!!invalid()[fld.Key]"
+                      [describedBy]="describedBy(fld)"
+                      [selected]="state().lookup[fld.Key] ?? null"
+                      (selectedChange)="setLookup(fld.Key, $event)"
+                    />
+                  }
+                  @case ('info') {
+                    <dl class="facts">
+                      @for (i of fld.Items; track $index) {
+                        <div>
+                          <dt>{{ i.Label }}</dt>
+                          <dd>{{ i.Value }}</dd>
+                        </div>
+                      }
+                    </dl>
                   }
                   @case ('checkbox') {
                     <label class="check">
@@ -176,7 +285,7 @@
                   }
                 }
                 @if (fld.Hint) {
-                  <p class="hint">{{ fld.Hint }}</p>
+                  <p class="hint" [id]="fieldId(fld.Key) + '-hint'">{{ fld.Hint }}</p>
                 }
                 @if (invalid()[fld.Key]; as msg) {
                   <p class="field-err" [id]="errId(fld.Key)">{{ msg }}</p>
@@ -219,7 +328,7 @@
             class="btn"
             [class.btn--primary]="!f()?.Danger"
             [class.btn--danger]="f()?.Danger"
-            [disabled]="busy() || !f()"
+            [disabled]="busy() || uploading() || !f()"
           >
             @if (busy()) {
               <span class="spinner" aria-hidden="true"></span>

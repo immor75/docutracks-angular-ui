@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { URL } from 'node:url';
 import { GROUPS, ORG, USERS, between, json, readBody } from './lib.mjs';
 import { folderCount, handleFolders, resetFolders } from './folders.mjs';
+import { handleLicensing } from './licensing.mjs';
 import { documentCount, exportLog, handleDocuments, resetDocuments } from './documents.mjs';
 
 const PORT = Number(process.env.MOCK_PORT ?? 3001);
@@ -78,6 +79,6 @@ createServer(async (req, res) => {
     return json(res, 200, { [t.key]: t.list[parent] ?? [] });
   }
   const ctx = { req, res, url, path, raw, buf, body };
-  if (handleFolders(ctx) || handleDocuments(ctx)) return;
+  if (handleFolders(ctx) || handleLicensing(ctx) || handleDocuments(ctx)) return;
   json(res, 404, { Message: `Mock: ${req.method} ${path} not implemented` });
 }).listen(PORT, () => console.log(`Docutracks mock on http://localhost:${PORT} (${folderCount()} folders, ${documentCount()} documents)`));

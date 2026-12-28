@@ -10,20 +10,29 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { DocumentsApi } from '../../../core/documents-api';
 import {
+  ActionFilesField,
   ActionField,
   ActionForm,
   ActionValue,
+  LookupItem,
   PeopleField,
   PersonValue,
+  RegFilesField,
   ThematicFolder,
+  UploadedFile,
 } from '../../../core/documents-models';
 import { errorMessage } from '../../../core/http';
 import { CLASSIC } from '../../../core/paths';
 import { Session } from '../../../core/session';
+import { LookupPicker } from '../../../shared/lookup-picker';
 import { OrgPicker, PickItem, flattenTree, groupKey, userKey } from '../../../shared/org-picker';
+import { DateInput } from '../../../ui/date-input';
 import { Icon } from '../../../ui/icon';
+import { FilesField } from '../new/files-field';
+import { fieldErrors, isShown } from './action-form-rules';
 import { DocActionRunner, SIGN } from './doc-action-runner';
 import { ThematicPicker } from './thematic-picker';
 
@@ -40,20 +49,22 @@ interface FormState {
   people: Record<string, PickItem[]>;
   extra: Record<string, Record<number, Extra>>;
   thematic: Record<string, ThematicFolder[]>;
+  files: Record<string, UploadedFile[]>;
+  lookup: Record<string, LookupItem | null>;
 }
 
-const EMPTY: FormState = { text: {}, select: {}, check: {}, people: {}, extra: {}, thematic: {} };
+const empty = (): FormState => ({ text: {}, select: {}, check: {}, people: {}, extra: {}, thematic: {}, files: {}, lookup: {} });
 
 let seq = 0;
 
 /**
  * The dialog of every in-app document action. It renders the form the server describes
- * (`GET action-data/{code}`): comments, selects, check boxes, people or groups from the
- * organisation, θεματικοί φάκελοι. Native <dialog>: focus trap, Esc and backdrop from the browser.
+ * (`GET action-data/{code}`): comments, texts, dates, choices, files, people or groups from
+ * the organisation, θεματικοί φάκελοι. Native <dialog>: focus trap, Esc and backdrop from the browser.
  */
 @Component({
   selector: 'app-doc-action-dialog',
-  imports: [Icon, OrgPicker, ThematicPicker],
+  imports: [DateInput, FilesField, Icon, LookupPicker, OrgPicker, ThematicPicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './doc-action-dialog.html',
   styleUrl: './doc-action-dialog.css',
@@ -96,7 +107,7 @@ export class DocActionDialog {
 
   protected readonly state = linkedSignal<ActionForm | null, FormState>({
     source: this.f,
-    computation: (form) => (form ? this.initial(form) : EMPTY),
+    computation: (form) => (form ? this.initial(form) : empty()),
   });
   /** Messages of required fields left empty, shown after a submit. */
   protected readonly invalid = linkedSignal<ActionForm | null, Record<string, string>>({ source: this.f, computation: () => ({}) });
@@ -111,6 +122,9 @@ export class DocActionDialog {
   });
 
   protected readonly busy = this.runner.busy;
+  /** Uploads in flight per files field; the form waits for them. */
+  private readonly uploads = linkedSignal<ActionForm | null, Record<string, number>>({ source: this.f, computation: () => ({}) });
+  protected readonly uploading = computed(() => Object.values(this.uploads()).some((n) => n > 0));
   protected readonly failures = this.runner.failures;
 
   constructor() {
@@ -126,13 +140,22 @@ export class DocActionDialog {
   /* ---------- state ---------- */
 
   private initial(form: ActionForm): FormState {
-    const s: FormState = { text: {}, select: {}, check: {}, people: {}, extra: {}, thematic: {} };
+    const s = empty();
     for (const fld of form.Fields) {
       switch (fld.Kind) {
         case 'comment':
+        case 'text':
+        case 'date':
           s.text[fld.Key] = fld.Value ?? '';
           break;
+        case 'files':
+          s.files[fld.Key] = fld.Value ?? [];
+          break;
+        case 'search':
+          s.lookup[fld.Key] = fld.Value ?? null;
+          break;
         case 'select':
+        case 'radio':
           s.select[fld.Key] = fld.Value ?? null;
           break;
         case 'checkbox':
@@ -164,6 +187,44 @@ export class DocActionDialog {
 
   protected setText(key: string, value: string): void {
     this.patch('text', key, value);
+  }
+
+  protected setFiles(key: string, value: UploadedFile[]): void {
+    this.patch('files', key, value);
+  }
+
+  private readonly searches = new Map<string, (text: string) => Observable<LookupItem[]>>();
+  /** One search function per catalogue, kept so that the picker does not start over. */
+  protected searchOf(source: string): (text: string) => Observable<LookupItem[]> {
+    let fn = this.searches.get(source);
+    if (!fn) this.searches.set(source, (fn = (text) => this.api.lookup(this.session.groupId() ?? 0, source, text)));
+    return fn;
+  }
+
+  /** A picked value may propose others (Sets), e.g. the usual completion date of a procedure. */
+  protected setLookup(key: string, value: LookupItem | null): void {
+    this.patch('lookup', key, value);
+    for (const [k, v] of Object.entries(value?.Sets ?? {})) this.patch('text', k, v);
+  }
+
+  protected setUploads(key: string, count: number): void {
+    this.uploads.update((u) => ({ ...u, [key]: count }));
+  }
+
+  /** The field as the shared file picker expects it. */
+  protected filesField(fld: ActionFilesField): RegFilesField {
+    return { Kind: 'files', Key: fld.Key, Label: fld.Label, Tab: '', Role: 'attachment', Multi: fld.Multi, Accept: fld.Accept, MaxSizeMb: fld.MaxSizeMb };
+  }
+
+  /** The fields that apply to the choices made so far (ShowIf). */
+  protected readonly fields = computed(() => {
+    const s = this.state();
+    return (this.f()?.Fields ?? []).filter((fld) => isShown(fld, { ...s.select, ...s.check }));
+  });
+
+  protected isRequired(fld: ActionField): boolean {
+    const c = fld.RequiredIf;
+    return !!fld.Required || (!!c && (this.state().select[c.Key] ?? this.state().check[c.Key]) === c.Value);
   }
 
   protected setSelect(key: string, value: string): void {
@@ -213,8 +274,21 @@ export class DocActionDialog {
     const s = this.state();
     switch (fld.Kind) {
       case 'comment':
+      case 'text':
         return (s.text[fld.Key] ?? '').trim();
+      case 'date':
+        return s.text[fld.Key] || null;
+      case 'info':
+      case 'warning':
+        return null;
+      case 'search': {
+        const v = s.lookup[fld.Key];
+        return v ? { Id: v.Id, Label: v.Label } : null;
+      }
+      case 'files':
+        return s.files[fld.Key] ?? [];
       case 'select':
+      case 'radio':
         return s.select[fld.Key] ?? null;
       case 'checkbox':
         return s.check[fld.Key] ?? false;
@@ -233,23 +307,13 @@ export class DocActionDialog {
     }
   }
 
-  private static empty(v: ActionValue): boolean {
-    return v === null || v === '' || v === false || (Array.isArray(v) && !v.length);
-  }
-
   protected submit(event: Event): void {
     event.preventDefault();
     const form = this.f();
-    if (!form || form.Classic || this.busy()) return;
+    if (!form || form.Classic || this.busy() || this.uploading()) return;
     const values: Record<string, ActionValue> = {};
-    const errors: Record<string, string> = {};
-    for (const fld of form.Fields) {
-      const v = this.valueOf(fld);
-      values[fld.Key] = v;
-      if (fld.Required && fld.Kind !== 'checkbox' && DocActionDialog.empty(v)) {
-        errors[fld.Key] = fld.RequiredMessage || `Συμπληρώστε το πεδίο «${fld.Label}».`;
-      }
-    }
+    for (const fld of this.fields()) if (fld.Kind !== 'info' && fld.Kind !== 'warning') values[fld.Key] = this.valueOf(fld);
+    const errors = fieldErrors(this.fields(), values);
     this.invalid.set(errors);
     const first = Object.keys(errors)[0];
     if (first) {
@@ -270,4 +334,9 @@ export class DocActionDialog {
 
   protected readonly fieldId = (key: string) => `${this.id}-${key}`;
   protected readonly errId = (key: string) => `${this.id}-${key}-err`;
+  /** The hint and, after a refused submit, the error of a field. */
+  protected describedBy(fld: ActionField): string | null {
+    const ids = [fld.Hint ? `${this.fieldId(fld.Key)}-hint` : '', this.invalid()[fld.Key] ? this.errId(fld.Key) : ''].filter(Boolean);
+    return ids.join(' ') || null;
+  }
 }

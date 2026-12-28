@@ -87,6 +87,47 @@ await step('send: disallowed groups are disabled; send to Τμήμα Προσω�
   await page.waitForFunction(() => document.querySelector('app-folder-detail .facts')?.textContent?.includes('Τμήμα Προσωπικού'));
 });
 
+await step('reply to the citizen: message required, one document and the files of the folder', async () => {
+  await menuItem('Αποστολή Απάντησης');
+  await dialog().waitFor();
+  const go = dialog().getByRole('button', { name: 'Αποστολή', exact: true });
+  await dialog().getByLabel('Κανένα').waitFor();
+  if (!(await go.isDisabled())) throw new Error('an empty reply can be sent');
+  await dialog().getByLabel('Απάντηση').fill('Η αίτησή σας εγκρίθηκε.');
+  const docs = dialog().locator('input[name=replyDoc]');
+  if ((await docs.count()) > 1) await docs.nth(1).check();
+  const files = dialog().locator('input[type=checkbox]');
+  if (await files.count()) await files.first().check();
+  await page.screenshot({ path: `${OUT}/p4-07-reply.png` });
+  await axe('reply dialog');
+  const sent = page.waitForRequest(/v2\/folders\/action\//);
+  await go.click();
+  const data = (await sent).postDataJSON().ActionParams.CustomData;
+  console.log('     attachments:', JSON.stringify(data));
+  if (typeof data.DocumentIds !== 'string' || typeof data.FolderFilesIds !== 'string') throw new Error('wrong CustomData');
+  await toast(/Αποστολή απάντησης: ολοκληρώθηκε/);
+});
+
+await step('ask for more supporting documents, with nothing attached', async () => {
+  await menuItem('Ενημέρωση για επιπλέον δικαιολογητικά');
+  await dialog().getByLabel('Μήνυμα').fill('Λείπει το αντίγραφο ταυτότητας.');
+  await dialog().getByRole('button', { name: 'Αποστολή', exact: true }).click();
+  await toast(/επιπλέον δικαιολογητικά: ολοκληρώθηκε/);
+});
+
+await step('notify a handler of the documents', async () => {
+  await menuItem('Γνωστοποίηση Εγγράφων Υπόθεσης');
+  await dialog().waitFor();
+  const go = dialog().getByRole('button', { name: 'Γνωστοποίηση', exact: true });
+  await dialog().locator('input[type=checkbox]').first().waitFor();
+  if (!(await go.isDisabled())) throw new Error('nobody is chosen');
+  await dialog().getByLabel('Ελένη Δημητρίου').check();
+  await page.screenshot({ path: `${OUT}/p4-08-notify.png` });
+  await axe('notify dialog');
+  await go.click();
+  await toast(/Γνωστοποίηση εγγράφων υπόθεσης: ολοκληρώθηκε/);
+});
+
 await step('share: tree, expand, pick group', async () => {
   await menuItem(/Κοινή Χρήση/);
   await dialog().waitFor();
@@ -159,6 +200,16 @@ await step('delete closes the panel', async () => {
   await page.waitForFunction(() => !document.querySelector('app-folder-detail'));
 });
 
+await step('return my share closes the panel', async () => {
+  await page.waitForFunction(() => !document.querySelector('.is-stale'));
+  await page.locator('a.row-link').nth(3).click();
+  await page.waitForSelector('app-folder-detail app-action-menu button');
+  await menuItem('Επιστροφή Κοινοποίησης');
+  await dialog().getByRole('button', { name: 'Επιστροφή', exact: true }).click();
+  await toast(/Επιστροφή κοινοποίησης: ολοκληρώθηκε/);
+  await page.waitForFunction(() => !document.querySelector('app-folder-detail'));
+});
+
 await step('mass archive on 6 rows (partial failure reported)', async () => {
   await page.waitForFunction(() => !document.querySelector('.is-stale'));
   await page.waitForTimeout(300);
@@ -209,6 +260,27 @@ await step('select all on page + clear', async () => {
   await page.getByRole('button', { name: 'Αποεπιλογή' }).click();
   await page.waitForFunction(() => !document.querySelector('.selbar'));
   console.log('     ', n);
+});
+
+await step('reply with a document and a file of the case', async () => {
+  const links = page.locator('a.row-link');
+  for (let i = 0, found = false; !found; i++) {
+    if (i === 20) throw new Error('no folder with documents and files on this page');
+    const loaded = page.waitForResponse((r) => r.url().includes('/services/folder/?FolderId='), { timeout: 3000 }).catch(() => null);
+    await links.nth(i).click();
+    const folder = (await (await loaded)?.json())?.Folder;
+    found = !!folder?.FolderDocuments.some((d) => !d.IsWithdrawn) && !!folder.FolderFiles.length && !folder.FolderTypeFolderStatus.Title.startsWith('Αρχειοθ');
+  }
+  await menuItem('Αποστολή Απάντησης');
+  await dialog().getByLabel('Απάντηση').fill('Επισυνάπτεται η απόφαση.');
+  await dialog().locator('input[name=replyDoc]').nth(1).check();
+  await dialog().locator('input[type=checkbox]').first().check();
+  const sent = page.waitForRequest(/v2\/folders\/action\//);
+  await dialog().getByRole('button', { name: 'Αποστολή', exact: true }).click();
+  const data = (await sent).postDataJSON().ActionParams.CustomData;
+  if (!/^\d+$/.test(data.DocumentIds) || !/^\d+$/.test(data.FolderFilesIds)) throw new Error('wrong CustomData ' + JSON.stringify(data));
+  await toast(/Αποστολή απάντησης: ολοκληρώθηκε/);
+  await page.getByRole('button', { name: /Κλείσιμο προβολής/ }).click(); // the next step starts from the list
 });
 
 await page.setViewportSize({ width: 390, height: 844 });

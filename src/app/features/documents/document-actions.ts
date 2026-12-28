@@ -30,28 +30,63 @@ const ICON: Record<string, IconName> = {
   UiClone: 'copy',
   UiDelete: 'trash',
   UiViewHist: 'clock',
+  UiUnSign: 'undo',
+  UiGrabSxedio: 'user-check',
+  UiConvertSxedio: 'send',
+  UiConvertSxedioAndUploadFile: 'upload',
+  UiAssignSxedio: 'user-add',
+  UiAssignForConsult: 'user-add',
+  UiRegisterConsult: 'edit',
+  UiSendForApproval: 'send',
+  UiTaskAssignment: 'user-add',
+  UiValidateTaskAssignment: 'user-check',
+  UiForwardMainProtocol: 'send',
+  UiForwardForProcessing: 'send',
+  UiCreateExactCopy: 'copy',
+  UiSignatureVerifiersNotification: 'share',
+  UiAddDoc: 'upload',
+  UiInvertDocument: 'return',
+  UiRestoreDocument: 'undo',
+  UiAdminInitialize: 'trash',
+  UiDiavgeiaPublish: 'external',
+  UiDiavgeiaEdit: 'edit',
+  UiKimdisPublish: 'external',
+  UiNationalPrintHousePublish: 'external',
+  UiPolitisUpdate: 'external',
+  UiSitePublish: 'external',
+  UiSendForSitePublish: 'send',
+  UiSendForOrgDefinition: 'send',
+  UiPublishToPublicBenefit: 'external',
 };
 
 /** Sections of «Περισσότερα», in this order; what opens the classic UI goes last, on its own. */
-type Section = 'move' | 'inform' | 'create' | 'state' | 'view' | 'other' | 'classic';
+type Section = 'move' | 'inform' | 'publish' | 'create' | 'state' | 'view' | 'other' | 'classic';
 const SECTION_LABEL: Record<Section, string> = {
   move: 'Διακίνηση',
   inform: 'Ενημέρωση',
+  publish: 'Δημοσιεύσεις',
   create: 'Δημιουργία',
   state: 'Κατάσταση',
   view: 'Στοιχεία και προβολή',
   other: 'Άλλες',
   classic: 'Στο κλασικό UI',
 };
-const SECTION_ORDER: Section[] = ['move', 'inform', 'create', 'state', 'view', 'other', 'classic'];
+const SECTION_ORDER: Section[] = ['move', 'inform', 'publish', 'create', 'state', 'view', 'other', 'classic'];
 const SECTION: Record<string, Section> = {
   UiAssign: 'move', UiAssignForConsult: 'move', UiUnAssign: 'move', UiSend: 'move', UiSendToChild: 'move',
   UiSendToFirstLevelChild: 'move', UiForwardMainProtocol: 'move', UiReturn: 'move', UiAnswer: 'move',
-  UiSendToSign: 'move', UiSign: 'move', UiUnSign: 'move',
-  UiNotify: 'inform', UiInform: 'inform', UiDiavgeiaPublish: 'inform',
+  UiSendToSign: 'move', UiSign: 'move', UiUnSign: 'move', UiGrabSxedio: 'move', UiAssignSxedio: 'move',
+  UiRegisterConsult: 'move', UiSendForApproval: 'move', UiTaskAssignment: 'move', UiValidateTaskAssignment: 'move',
+  UiForwardForProcessing: 'move',
+  UiNotify: 'inform', UiInform: 'inform', UiSignatureVerifiersNotification: 'inform',
+  UiDiavgeiaPublish: 'publish', UiDiavgeiaEdit: 'publish', UiKimdisPublish: 'publish', UiNationalPrintHousePublish: 'publish',
+  UiPolitisUpdate: 'publish', UiSitePublish: 'publish', UiSendForSitePublish: 'publish', UiPublishToPublicBenefit: 'publish',
+  UiSendForOrgDefinition: 'move',
   UiClone: 'create', UiRepetition: 'create', UiCreateExactCopy: 'create', UiConvertSxedio: 'create',
+  UiConvertSxedioAndUploadFile: 'create',
   UiArchive: 'state', UiUnArchive: 'state', UiFreeze: 'state', UiUnfreeze: 'state', UiCancel: 'state', UiDelete: 'state',
-  UiEdit: 'view', UiChangeCreator: 'view', UiViewHist: 'view', UiViewDocDetails: 'view',
+  UiRestoreDocument: 'state', UiAdminInitialize: 'state', UiInvertDocument: 'state',
+  UiAddDoc: 'view', UiEdit: 'view', UiChangeCreator: 'view', UiViewHist: 'view', UiViewDocDetails: 'view',
 };
 /** Codes of other modules end with the action (ProtocolApp_FoldersModule_UiCreateFolder). */
 const sectionOf = (code: string, local: boolean): Section =>

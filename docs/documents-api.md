@@ -149,12 +149,14 @@
 ### `POST actions`
 
 ```json
-{ "GroupId": 2, "DocumentIds": [102300] }
+{ "GroupId": 2, "DocumentIds": [102300], "Open": true }
 → { "Documents": [{ "DocumentId": 102300, "Actions": [{ "Code": "UiAnswer", "Name": "Απάντηση", "Enabled": false,
      "Reason": "Το έγγραφο μπορεί να απαντηθεί μόνο από χρήστη στον οποίο είναι χρεωμένο.", "Mass": false }] }] }
 ```
 
 Ό,τι κάνει σήμερα το `UIActionsHelper.UIActionsForEntities`: όλα τα `UIAction` της προβολής, μετά τις εξαιρέσεις ανά υπηρεσία και ρόλο (`CanExecuteDocumentActionExceptions`), με το αποτέλεσμα του `CanExecute`. Το `Reason` είναι το μήνυμα της εξαίρεσης του `CanExecute`, που σήμερα φαίνεται μόνο ως tooltip. Με πολλά `DocumentIds` εξυπηρετεί και τις μαζικές ενέργειες (φάση 7). Οι κωδικοί και τα κείμενα του mock είναι όσα έδειξε το test-new στις 23/10/2026.
+
+`Open: true` στέλνει η προβολή ενός εγγράφου και ζητά όλες τις ενέργειες της σελίδας `UiViewDoc`. Χωρίς αυτό (επιλογή στη λίστα) ο server επιστρέφει μόνο τις μαζικές.
 
 Μέχρι τη φάση 6 οι ενέργειες ανοίγουν στο κλασικό UI: `/el/Document/{group}/{Code}/{id}?pActionCode=UiViewDoc` (χωρίς το `pActionCode` για τα `UiViewDocDetails`, `UiEdit`, `UiAdminEdit`, `UiEditSignatures`).
 
@@ -260,9 +262,16 @@
 | `select` | `Options[{ Id, Label, Disabled, Reason }]`, `Value` | `Id` ή `null` |
 | `checkbox` | `Value` | `true`/`false` |
 | `people` | `Pick` (`users`/`groups`), `Multi`, `Tree` (σχήμα `get-organization-tree`), `PerItem { EnergeiaTypes, DefaultEnergeiaType, Urgent }`, `Value` | `[{ UserId, GroupId }]` ή `[{ GroupId, EnergeiaTypeId, Urgent }]` |
+| `text` | `MaxLength`, `Value` | κείμενο μιας γραμμής |
+| `date` | `NotFuture`, `NotPast`, `Value` | `YYYY-MM-DD` |
+| `radio` | `Options[{ Id, Label }]`, `Value` | `Id` |
+| `files` | `Multi`, `Accept`, `AcceptIf { Key, Value, Accept, Message }`, `MaxSizeMb`, `Value` | τα αρχεία του `POST files` |
+| `search` | `Source`, `Value` | `Id` από το `GET lookup/{Source}` |
+| `info` | `Items[{ Label, Value }]` | μόνο για ανάγνωση |
+| `warning` | το `Label` είναι το κείμενο | δεν στέλνεται |
 | `thematicFolders` | `AllowNew`, `Value[{ Id, Name, Path }]` | `[{ Id, Name }]`· `Id: null` = νέος φάκελος |
 
-Όλα έχουν `Key`, `Label`, `Required`, `RequiredMessage`, `Hint`.
+Όλα έχουν `Key`, `Label`, `Required`, `RequiredMessage`, `Hint` και `ShowIf[{ Key, Value }]`: το πεδίο φαίνεται, ελέγχεται και στέλνεται μόνο όταν όλα τα πεδία που αναφέρει έχουν αυτές τις τιμές.
 
 - `Classic`: η ενέργεια χρειάζεται κάτι που δεν γίνεται ακόμη εδώ (ανέβασμα εσωτερικών συνημμένων στην επιστροφή σχεδίου, e-mail σε εξωτερικούς αποδέκτες στην αποστολή). Ο client δείχνει το κείμενο και σύνδεσμο στο κλασικό UI.
 - Το `Tree` είναι το κομμάτι του οργανογράμματος που επιτρέπεται: π.χ. στη Χρέωση (`ChargeToCurrentOrgGroup`) η τρέχουσα υπηρεσία και οι υφιστάμενες πρώτου επιπέδου (`UsersForGroupTreeSelectU ... showOnlyFirstLevel`), στη Γνωστοποίηση όλο το οργανόγραμμα (`FullGroupsUsersTreeSelectU`), στην Αποστολή σε τμήμα μόνο τα τμήματα (`FullGroupsOnlyTmimata`).
@@ -280,6 +289,11 @@
 | `UiNotify`, `UiInform` | `Users`, `Comment` | `Kinisi.UserReceivers` |
 | `UiChangeCreator` | `CreatedBy` (χρήστης· η υπηρεσία όπου επιλέγεται = `CreatedByGroup`), `CreatedForGroup` (μόνο εξερχόμενα) | `DefaultCreatedForGroup` |
 | `UiSend`, `UiSendToChild`, `UiSendToFirstLevelChild` | `Groups` με `EnergeiaTypeId` και `Urgent` ανά υπηρεσία, `Comment` | `Kinisi.GroupReceivers`, `EnergeiaTypes`, `UrgentFlags`, «Επιλογή χαρακτηρισμού (μαζικά)» |
+
+| `UiPolitisUpdate` | νέα υπόθεση: `Procedure` (search), `SubjectType`, ταυτοποιητικό, `EstimatedCompletion`, `DocsComplete`· υπάρχουσα: `Stage`, στην προώθηση `Target` και στοιχεία φορέα, σχόλια | φόρμα politis.gov.gr |
+| `UiSitePublish`, `UiSendForSitePublish`, `UiSendForOrgDefinition`, `UiPublishToPublicBenefit` | επιβεβαίωση· η δημοσίευση στην ιστοσελίδα έχει τα πεδία του φορέα (π.χ. `Island`, `AnnouncementType`) | |
+
+Στο νέο UI γίνονται όσοι κωδικοί είναι στο `IN_APP` (`doc-action-runner.ts`). Οι υπόλοιποι ανοίγουν το κλασικό UI.
 
 Οι τύποι ενέργειας (`EnergeiaTypes`) του mock είναι ενδεικτικοί· ο server στέλνει τον πίνακα της ΒΔ.
 
@@ -308,6 +322,10 @@
 - Ένα αποτέλεσμα ανά έγγραφο, με `Message` το μήνυμα του `ActionException` (ή του `CanExecute`). `Success: false` στο envelope μόνο για σφάλμα του αιτήματος.
 - Ο server ξαναελέγχει `CanExecute` και τα υποχρεωτικά πεδία· ο client τα ελέγχει πρώτα μόνο για να δείξει το μήνυμα δίπλα στο πεδίο.
 - `NewDocumentId`: για ενέργειες που δημιουργούν έγγραφο (Κλωνοποίηση, Ορθή Επανάληψη, φάση 8).
+
+### `GET lookup/{source}?GroupId=&Search=`
+
+Αναζήτηση για τα πεδία `search`, από 2 χαρακτήρες: `[{ Id, Label, Sets }]`. Το `Sets` προτείνει τιμές σε άλλα πεδία της φόρμας (π.χ. εκτιμώμενη ημερομηνία από τη διαδικασία). Πηγή σήμερα: `politis-procedures`.
 
 ### `GET thematic-folders?GroupId=&Search=`
 

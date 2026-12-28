@@ -80,6 +80,26 @@
               }
             </fieldset>
           }
+          @case ('notify') {
+            @if (loadingForm()) {
+              <span class="skel" style="width: 70%"></span>
+            } @else if (!handlers().length) {
+              <p class="muted">Η υπόθεση δεν έχει χειριστές. Χρεώστε την πρώτα.</p>
+            } @else {
+              <fieldset class="options" [disabled]="busy()">
+                <legend>Χειριστές ({{ receivers().size }} από {{ handlers().length }})</legend>
+                <div class="doc-list">
+                  @for (u of handlers(); track u.id) {
+                    <label class="check">
+                      <input type="checkbox" [checked]="receivers().has(u.id)" (change)="toggleReceiver(u.id)" />
+                      {{ u.name }}
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            }
+            <p class="hint">Δεν θα γνωστοποιηθούν έγγραφα που φέρουν προσωπικά δεδομένα ή διαβάθμιση.</p>
+          }
           @case ('print') {
             @if (loadingForm()) {
               <span class="skel" style="width: 70%"></span>
@@ -111,10 +131,11 @@
 
         @if (spec()?.comment && spec()?.comment !== 'none') {
           <label class="field">
-            <span>Σχόλιο{{ spec()?.comment === 'required' ? '' : ' (προαιρετικό)' }}</span>
+            <span>{{ spec()?.commentLabel ?? 'Σχόλιο' }}{{ spec()?.comment === 'required' ? '' : ' (προαιρετικό)' }}</span>
             <textarea
               class="input area"
               rows="3"
+              [required]="spec()?.comment === 'required'"
               [maxLength]="maxComment()"
               [value]="comment()"
               [disabled]="busy() || loadingForm()"
@@ -125,6 +146,44 @@
               {{ comment().length }}/{{ maxComment() }}
             </small>
           </label>
+        }
+
+        @if (kind() === 'reply') {
+          @if (loadingForm()) {
+            <span class="skel" style="width: 70%"></span>
+          } @else {
+            <fieldset class="options" [disabled]="busy()">
+              <legend>Έγγραφο που θα σταλεί</legend>
+              <div class="doc-list">
+                <label class="check">
+                  <input type="radio" name="replyDoc" [checked]="!replyDoc()" (change)="replyDoc.set(0)" />
+                  Κανένα
+                </label>
+                @for (d of replyDocuments(); track d.id) {
+                  <label class="check">
+                    <input type="radio" name="replyDoc" [checked]="replyDoc() === d.id" (change)="replyDoc.set(d.id)" />
+                    <span>
+                      {{ d.title }}
+                      <small>{{ d.kind }}{{ d.kind && d.date ? ' · ' : '' }}{{ d.date }}</small>
+                    </span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+            @if (files().length) {
+              <fieldset class="options" [disabled]="busy()">
+                <legend>Αρχεία της υπόθεσης ({{ replyFiles().size }} από {{ files().length }})</legend>
+                <div class="doc-list">
+                  @for (x of files(); track x.id) {
+                    <label class="check">
+                      <input type="checkbox" [checked]="replyFiles().has(x.id)" (change)="toggleFile(x.id)" />
+                      <span>{{ x.name }}<small>{{ x.kind }}</small></span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+            }
+          }
         }
 
         @if (runner.progress(); as p) {

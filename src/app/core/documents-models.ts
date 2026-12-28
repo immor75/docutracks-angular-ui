@@ -363,6 +363,8 @@ export interface DocumentAction {
 export interface DocumentActionsRequest {
   GroupId: number;
   DocumentIds: number[];
+  /** The document is open on screen: all its actions. Without it: the mass actions of a selection. */
+  Open?: boolean;
 }
 
 export interface DocumentActionsPayload {
@@ -397,7 +399,19 @@ export interface ActionForm {
   Classic?: string | null;
 }
 
-export type ActionField = CommentField | SelectField | CheckboxField | PeopleField | ThematicFoldersField;
+export type ActionField =
+  | CommentField
+  | TextField
+  | DateField
+  | SelectField
+  | RadioField
+  | CheckboxField
+  | PeopleField
+  | ThematicFoldersField
+  | ActionFilesField
+  | InfoField
+  | WarningField
+  | SearchField;
 
 interface FieldBase {
   /** Key of the value in `POST action` → `Values`. */
@@ -406,13 +420,78 @@ interface FieldBase {
   Required?: boolean;
   /** Message when a required field is empty (CancelInvalidComment, ErrorFolderEmpty, …). */
   RequiredMessage?: string | null;
+  /** Required only while another field has this value (ΑΔΑΜ and date when «Δημοσιεύτηκε»). */
+  RequiredIf?: { Key: string; Value: number | boolean } | null;
   Hint?: string | null;
+  /** Shown, checked and sent only while all these fields have these values. */
+  ShowIf?: { Key: string; Value: number | boolean }[] | null;
 }
 
 export interface CommentField extends FieldBase {
   Kind: 'comment';
   MaxLength: number;
   Value?: string | null;
+}
+
+/** One line of text (ΑΔΑ, ΑΔΑΜ, ΦΕΚ). */
+export interface TextField extends FieldBase {
+  Kind: 'text';
+  MaxLength?: number | null;
+  Value?: string | null;
+}
+
+/** A day, as YYYY-MM-DD. */
+export interface DateField extends FieldBase {
+  Kind: 'date';
+  /** Refuses days after today (no-future-date of the Razor views). */
+  NotFuture?: boolean;
+  /** Refuses days before today. */
+  NotPast?: boolean;
+  Value?: string | null;
+}
+
+export interface RadioField extends FieldBase {
+  Kind: 'radio';
+  Options: { Id: number; Label: string }[];
+  Value?: number | null;
+}
+
+/** Files of the action itself; each goes to the temporary store first (`POST files`). */
+export interface ActionFilesField extends FieldBase {
+  Kind: 'files';
+  Multi: boolean;
+  /** Accepted extensions, e.g. ".pdf"; empty: any. */
+  Accept?: string | null;
+  /** Accepted extensions while another field has this value (PDF for external signatures). */
+  AcceptIf?: { Key: string; Value: number | boolean; Accept: string; Message: string } | null;
+  MaxSizeMb?: number | null;
+  Value?: UploadedFile[];
+}
+
+/** Facts to read before deciding (next signer, who was charged); nothing is sent back. */
+export interface InfoField extends FieldBase {
+  Kind: 'info';
+  Items: { Label: string; Value: string }[];
+}
+
+/** A notice (the Label) tied to a choice, e.g. a final stage. */
+export interface WarningField extends FieldBase {
+  Kind: 'warning';
+}
+
+/** One value from a catalogue too long to send with the form (`GET lookup/{Source}`). */
+export interface SearchField extends FieldBase {
+  Kind: 'search';
+  Source: string;
+  Value?: LookupItem | null;
+}
+
+/** GET lookup/{source} */
+export interface LookupItem {
+  Id: number;
+  Label: string;
+  /** Values it gives to other text or date fields when picked (e.g. the usual completion date). */
+  Sets?: Record<string, string> | null;
 }
 
 export interface SelectField extends FieldBase {
@@ -460,7 +539,7 @@ export interface PersonValue {
   Urgent?: boolean;
 }
 
-export type ActionValue = string | number | boolean | null | PersonValue[] | ThematicFolder[];
+export type ActionValue = string | number | boolean | null | PersonValue[] | ThematicFolder[] | UploadedFile[] | LookupItem;
 
 /* ---------- POST action (phase 6) ---------- */
 

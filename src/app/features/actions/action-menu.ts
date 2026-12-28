@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { UiAction } from '../../core/models';
 import { Icon, IconName } from '../../ui/icon';
-import { specFor } from './action-catalog';
+import { LICENSING, specFor } from './action-catalog';
 
 const P = 'FoldersModule_Ui';
 
 /** Shown as buttons, in this order, when they can run. The rest go in the menu. */
-const PRIMARY = [P + 'Edit', P + 'Assign', P + 'Send', P + 'TakeOwnership', P + 'Return', P + 'Archive', P + 'UnArchive'];
+const PRIMARY = [P + 'Edit', P + 'Assign', P + 'Send', P + 'TakeOwnership', P + 'Return', P + 'Archive', P + 'UnArchive',
+  LICENSING + 'Assign', LICENSING + 'Send', LICENSING + 'TakeControl'];
 
 const ICON: Record<string, IconName> = {
   [P + 'Assign']: 'user-add',
@@ -14,6 +15,10 @@ const ICON: Record<string, IconName> = {
   [P + 'Return']: 'return',
   [P + 'TakeOwnership']: 'user-check',
   [P + 'Archive']: 'archive',
+  [P + 'SendReplyToCitizen']: 'send',
+  [P + 'RequestDikaiologitika']: 'send',
+  [P + 'ReturnMyShare']: 'return',
+  FoldersModule_NotifyOfFolderDocuments: 'share',
   [P + 'UnArchive']: 'undo',
   [P + 'Clone']: 'copy',
   [P + 'Delete']: 'trash',
@@ -23,6 +28,18 @@ const ICON: Record<string, IconName> = {
   [P + 'ViewHist']: 'clock',
   [P + 'Edit']: 'edit',
   [P + 'New']: 'plus',
+  [LICENSING + 'Assign']: 'user-add',
+  [LICENSING + 'Send']: 'send',
+  [LICENSING + 'SendForEvaluation']: 'send',
+  [LICENSING + 'TakeControl']: 'user-check',
+  [LICENSING + 'Archive']: 'archive',
+  [LICENSING + 'UnArchive']: 'undo',
+  [LICENSING + 'Activate']: 'undo',
+  [LICENSING + 'Deactivate']: 'close',
+  [LICENSING + 'Revoke']: 'close',
+  [LICENSING + 'NewVersion']: 'copy',
+  [LICENSING + 'Partition']: 'exchange',
+  [LICENSING + 'Union']: 'plus',
 };
 
 /** Sections of the menu, in this order (as «Περισσότερα» of a document); classic-only actions last. */
@@ -37,7 +54,10 @@ const SECTIONS: { key: Section; label: string }[] = [
 ];
 const SECTION: Record<string, Section> = {
   Assign: 'move', Send: 'move', Return: 'move', TakeOwnership: 'move', Share: 'move', ShareUser: 'move', ReturnMyShare: 'move',
+  SendReplyToCitizen: 'move', RequestDikaiologitika: 'move', NotifyOfFolderDocuments: 'move',
   New: 'create', Clone: 'create', ChangeType: 'create',
+  SendForEvaluation: 'move', TakeControl: 'move', NewVersion: 'create', Partition: 'create', Union: 'create',
+  Activate: 'state', Deactivate: 'state', Revoke: 'state',
   Archive: 'state', UnArchive: 'state', Delete: 'state',
   ViewHist: 'view', MassivePrint: 'view', Edit: 'view',
 };
@@ -197,7 +217,7 @@ export class ActionMenu {
     const q = this.query().trim().toLocaleLowerCase('el');
     const items = this.runnable().filter((a) => !q || a.UiActionName.toLocaleLowerCase('el').includes(q));
     const sectionOf = (a: UiAction): Section =>
-      this.isClassic(a) ? 'classic' : (SECTION[a.UiActionCode.replace(/^.*_Ui/, '')] ?? 'other');
+      this.isClassic(a) ? 'classic' : (SECTION[a.UiActionCode.replace(/^.*_(Ui)?/, '')] ?? 'other');
     return SECTIONS.map((s) => ({ ...s, items: items.filter((a) => sectionOf(a) === s.key) })).filter((g) => g.items.length);
   });
 

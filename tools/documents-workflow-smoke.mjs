@@ -47,7 +47,7 @@ const api = async (path, body) =>
 const firstWith = async (folder, code) => {
   const list = await api('/services/v2/documents/search', { GroupId: 2, FolderKey: folder, Period: { Range: 6 }, Sort: { Column: 'IssueDate', Direction: 'desc' }, PageNumber: 1, PageSize: 50 });
   const ids = list.Payload.Data.map((r) => r.Id);
-  const acts = await api('/services/v2/documents/actions', { GroupId: 2, DocumentIds: ids });
+  const acts = await api('/services/v2/documents/actions', { GroupId: 2, DocumentIds: ids, Open: true });
   const hit = acts.Payload.Documents.find((d) => d.Actions.some((a) => a.Code === code && a.Enabled));
   if (!hit) throw new Error(`no document with ${code} in ${folder}`);
   return list.Payload.Data.find((r) => r.Id === hit.DocumentId);
@@ -232,14 +232,14 @@ await step('classic actions keep their link and say so', async () => {
   await openDoc(d.Id, '1.11.GroupOwned');
   const bar = detail().locator('app-document-actions');
   await bar.getByRole('button', { name: 'Περισσότερα' }).click();
-  const copy = bar.getByRole('menuitem', { name: /Ακριβούς Αντιγράφου/ });
-  expect(/\/el\/Document\/2\/UiCreateExactCopy\//.test(await copy.getAttribute('href')), 'classic href');
+  const copy = bar.getByRole('menuitem', { name: /Ορθή Επανάληψη/ });
+  expect(/\/el\/Document\/2\/UiRepetition\//.test(await copy.getAttribute('href')), 'classic href');
   expect((await copy.textContent()).includes('(κλασικό UI)'), 'marked');
   // In-app pages (8γ) keep the classic href for a middle click, unmarked.
   const clone = bar.getByRole('menuitem', { name: /Κλωνοποίηση/ });
   expect(/\/el\/Document\/2\/UiClone\//.test(await clone.getAttribute('href')), 'clone keeps the classic href');
   expect(!(await clone.textContent()).includes('κλασικό'), 'clone not marked');
-  const inform = bar.getByRole('menuitem', { name: /^Ενημέρωση/ });
+  const inform = bar.getByRole('menuitem', { name: /^Ενημέρωση(?! politis)/ });
   expect(!(await inform.textContent()).includes('κλασικό'), 'in-app not marked');
   await page.keyboard.press('Escape');
 });

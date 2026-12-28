@@ -1,0 +1,171 @@
+<dialog #dialog class="dlg" aria-labelledby="lic-title" (cancel)="cancel($event)">
+  @if (open(); as o) {
+    <form class="dlg__box" novalidate (submit)="submit($event)" [attr.aria-busy]="busy() || loading()">
+      <header class="dlg__head">
+        <div>
+          <h2 id="lic-title">{{ title() }}</h2>
+          <p class="dlg__sub clamp-2">«{{ target()?.name }}»</p>
+        </div>
+        <button type="button" class="btn btn--ghost btn--icon" (click)="cancel()" [disabled]="busy()" aria-label="Κλείσιμο">
+          <app-icon name="close" />
+        </button>
+      </header>
+
+      <div class="dlg__body">
+        @if (loading()) {
+          <span class="skel" style="height: 20px; width: 80%"></span>
+          <span class="skel" style="height: 76px"></span>
+        } @else if (loadError()) {
+          <p class="err" role="alert"><app-icon name="alert" [size]="18" /> {{ errorMessage(loadError()) }}</p>
+        } @else {
+          @if (text()) {
+            <p class="lead">{{ text() }}</p>
+          }
+
+          @switch (spec()?.needs) {
+            @case ('revocation') {
+              <fieldset class="options" data-field="revocation" [disabled]="busy()" [attr.aria-describedby]="errors()['revocation'] ? 'lic-revocation-err' : null">
+                <legend>Ενέργεια</legend>
+                <label class="check">
+                  <input type="radio" name="lic-revocation" [checked]="revocation() === 'licenseRevocted'" (change)="revocation.set('licenseRevocted')" />
+                  Ανάκληση
+                </label>
+                <label class="check">
+                  <input type="radio" name="lic-revocation" [checked]="revocation() === 'licensePaused'" (change)="revocation.set('licensePaused')" />
+                  Παύση
+                </label>
+                @if (errors()['revocation']; as msg) {
+                  <p class="field-err" id="lic-revocation-err">{{ msg }}</p>
+                }
+              </fieldset>
+            }
+            @case ('users') {
+              <div data-field="people">
+                <app-org-picker [items]="peopleItems()" [loading]="people.isLoading()" mode="users" label="Χειριστές" placeholder="Αναζήτηση χρήστη…" [(selected)]="picked" />
+              </div>
+            }
+            @case ('group') {
+              <div data-field="people">
+                <app-org-picker [items]="peopleItems()" [loading]="people.isLoading()" mode="groups" [multi]="false" label="Υπηρεσία παραλήπτη" placeholder="Αναζήτηση υπηρεσίας…" [(selected)]="picked" />
+              </div>
+            }
+          }
+          @if (people.error()) {
+            <p class="err" role="alert">Το οργανόγραμμα δεν φορτώθηκε. {{ errorMessage(people.error()) }}</p>
+          }
+          @if (errors()['people']; as msg) {
+            <p class="field-err" role="alert">{{ msg }}</p>
+          }
+
+          @if (spec()?.document; as label) {
+            <div class="field" data-field="document">
+              <label for="lic-document">{{ label }}</label>
+              <app-lookup-picker
+                inputId="lic-document"
+                [min]="3"
+                placeholder="Αριθμός πρωτοκόλλου"
+                [search]="searchDocuments()"
+                [invalid]="!!errors()['document']"
+                [describedBy]="'lic-document-hint' + (errors()['document'] ? ' lic-document-err' : '')"
+                [(selected)]="document"
+              />
+              <p class="hint" id="lic-document-hint">
+                {{ ada() ? 'Αναζητούνται αποφάσεις με ΑΔΑ, από 3 χαρακτήρες.' : 'Αναζήτηση από 3 χαρακτήρες.' }}
+              </p>
+              @if (errors()['document']; as msg) {
+                <p class="field-err" id="lic-document-err">{{ msg }}</p>
+              }
+            </div>
+          }
+
+          @if (spec()?.needs === 'partitions') {
+            <label class="field" data-field="partitions">
+              <span>Αριθμός νέων υποθέσεων</span>
+              <select
+                class="input"
+                [attr.aria-invalid]="!!errors()['partitions'] || null"
+                [attr.aria-describedby]="errors()['partitions'] ? 'lic-partitions-err' : null"
+                (change)="partitions.set(+$any($event.target).value || null)"
+              >
+                <option value="" [selected]="!partitions()">-- Επιλέξτε --</option>
+                @for (n of counts; track n) {
+                  <option [value]="n" [selected]="partitions() === n">{{ n }}</option>
+                }
+              </select>
+            </label>
+            @if (errors()['partitions']; as msg) {
+              <p class="field-err" id="lic-partitions-err">{{ msg }}</p>
+            }
+          }
+
+          @if (spec()?.needs === 'licenses') {
+            <div class="field" data-field="licenses">
+              <label for="lic-licenses">Άδειες που θα συνενωθούν με την παρούσα</label>
+              @if (merged().length) {
+                <ul class="picked" aria-label="Επιλεγμένες άδειες">
+                  @for (l of merged(); track l.Id) {
+                    <li>
+                      <span>{{ l.Label }}</span>
+                      <button type="button" class="btn btn--ghost btn--icon" (click)="removeLicense(l)" [attr.aria-label]="'Αφαίρεση ' + l.Label">
+                        <app-icon name="close" [size]="16" />
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              <app-lookup-picker
+                inputId="lic-licenses"
+                [min]="3"
+                [keep]="false"
+                placeholder="Αριθμός άδειας"
+                [search]="searchLicenses"
+                [invalid]="!!errors()['licenses']"
+                [describedBy]="'lic-licenses-hint' + (errors()['licenses'] ? ' lic-licenses-err' : '')"
+                (picked)="addLicense($event)"
+              />
+              <p class="hint" id="lic-licenses-hint">Αναζητούνται ενεργές άδειες, από 3 χαρακτήρες.</p>
+              @if (errors()['licenses']; as msg) {
+                <p class="field-err" id="lic-licenses-err">{{ msg }}</p>
+              }
+            </div>
+          }
+
+          <label class="field">
+            <span>Σχόλιο (προαιρετικό)</span>
+            <textarea
+              class="input area"
+              rows="3"
+              [maxLength]="maxComment()"
+              [value]="comment()"
+              [disabled]="busy()"
+              aria-describedby="lic-count"
+              (input)="comment.set($any($event.target).value)"
+            ></textarea>
+            <small id="lic-count" class="count">{{ comment().length }}/{{ maxComment() }}</small>
+          </label>
+        }
+
+        @if (error()) {
+          <p class="err" role="alert"><app-icon name="alert" [size]="18" /> {{ error() }}</p>
+        }
+      </div>
+
+      <footer class="dlg__foot">
+        <button type="button" class="btn" (click)="cancel()" [disabled]="busy()">{{ error() ? 'Κλείσιμο' : 'Ακύρωση' }}</button>
+        <button
+          type="submit"
+          class="btn"
+          [class.btn--primary]="!o.spec.danger"
+          [class.btn--danger]="o.spec.danger"
+          [disabled]="busy() || loading() || !!loadError()"
+        >
+          @if (busy()) {
+            <span class="spinner" aria-hidden="true"></span> Εκτέλεση…
+          } @else {
+            {{ error() ? 'Επανάληψη' : (o.spec.confirm ?? 'Επιβεβαίωση') }}
+          }
+        </button>
+      </footer>
+    </form>
+  }
+</dialog>

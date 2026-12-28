@@ -78,6 +78,11 @@
 /* Several pickers can share a form (Χρέωση: χρήστης and συγχρέωση): keep each one short. */
 .field app-org-picker { --picker-h: min(30dvh, 240px); }
 
+.files { display: grid; gap: var(--s-1); }
+.facts { display: grid; gap: var(--s-1); margin: 0; padding: var(--s-3); border-radius: var(--r-md); background: var(--shade-1alt); font-size: var(--fs-small); }
+.facts div { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; gap: var(--s-2); }
+.facts dt { color: var(--secondary); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
 
 /* Υπογραφή */
 .choice { display: grid; gap: var(--s-1); margin: 0; padding: 0; border: 0; min-width: 0; }

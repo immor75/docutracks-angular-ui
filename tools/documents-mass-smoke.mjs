@@ -117,7 +117,7 @@ await step('partial failure: the failed one stays selected and is explained', as
   const f = dlg().locator('[data-field="Users"]');
   await f.getByRole('searchbox').fill('Ελένη');
   await f.getByRole('checkbox', { name: 'Ελένη Δημητρίου' }).check();
-  await page.route('**/services/v2/documents/action', async (route) => {
+  await page.route('**/v2/documents/action', async (route) => {
     // Simulates the server refusing the second document.
     const res = await route.fetch();
     const body = await res.json();
@@ -128,7 +128,7 @@ await step('partial failure: the failed one stays selected and is explained', as
   await toast('Γνωστοποίηση: 1 από 2 ολοκληρώθηκαν.').waitFor();
   await dlg().getByRole('alert').getByText('Το έγγραφο κλειδώθηκε από άλλον χρήστη.').waitFor();
   expect((await dlg().locator('.dlg__sub').textContent()).includes('«'), 'only the failed one is left');
-  await page.unroute('**/services/v2/documents/action');
+  await page.unroute('**/v2/documents/action');
   await dlg().getByRole('button', { name: 'Ακύρωση' }).click();
   expect((await selectedCount()) === 1, 'failed one stays selected');
   await selbar().getByRole('button', { name: 'Καθαρισμός επιλογής' }).click();

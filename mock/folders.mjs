@@ -9,6 +9,9 @@ const send = (...args) => (json(...args), true);
 
 const OWNERS = ['Κεντρικό Πρωτόκολλο', 'Τέστ Υπηρεσία', 'Γραφείο Ενημερώσεως Κοινού', 'Διεύθυνση Οικονομικών'];
 
+/** Folder type of the ΡΑΕ licences; its own actions are in ./licensing.mjs. */
+export const LICENSING_INSTANCE = 36;
+
 // Postman "Folder Type Instances Filters" response (shortened to the fields the UI reads).
 const INSTANCES = [
   { Id: 33, InstanceName: '61868_1', IsActive: true, IdFolderType: 1056, FolderType: { IdFolderType: 1056, Title: '61868' } },
@@ -16,8 +19,9 @@ const INSTANCES = [
   { Id: 32, InstanceName: 'tstype', IsActive: true, IdFolderType: 1055, FolderType: { IdFolderType: 1055, Title: 'tstype' } },
   { Id: 15, InstanceName: 'Ανάθεση Εργασίας', IsActive: true, IdFolderType: 15, FolderType: { IdFolderType: 15, Title: 'Ανάθεση Εργασίας' } },
   { Id: 35, InstanceName: 'Ανάθεση Εργασίας-2', IsActive: true, IdFolderType: 15, FolderType: { IdFolderType: 15, Title: 'Ανάθεση Εργασίας' } },
+  { Id: LICENSING_INSTANCE, InstanceName: 'Άδειες ΡΑΕ', IsActive: true, IdFolderType: 1060, FolderType: { IdFolderType: 1060, Title: 'Άδειες ΡΑΕ' } },
 ];
-const COUNTS = { 33: 0, 32: 12, 15: 1240, 35: 57 };
+const COUNTS = { 33: 0, 32: 12, 15: 1240, 35: 57, [LICENSING_INSTANCE]: 24 };
 
 const SUBJECTS = [
   'Ανάθεση σε', 'Αίτηση για άδεια', 'Προμήθεια εξοπλισμού', 'Συντήρηση κτιρίου', 'Αίτημα πολίτη',
@@ -31,7 +35,7 @@ const DAY = 86400000;
 const NOW = Date.UTC(2026, 9, 21);
 const fmt = (t) => new Date(t).toISOString().slice(0, 10).split('-').reverse().join('/');
 
-const folders = [];
+export const folders = [];
 let nextId = 10000;
 for (const inst of INSTANCES) {
   const n = COUNTS[inst.Id] ?? 0;
@@ -77,7 +81,7 @@ export function resetFolders() {
 export const folderCount = () => folders.length;
 
 const statusId = (s) => (s.startsWith('Δημιουργ') ? 1 : s.startsWith('Σε εξέλιξη') ? 2 : 3);
-const listItem = ({ instanceId, assignees, created, updated, shared, log, ownerId, saved, ...rest }) => rest;
+const listItem = ({ instanceId, assignees, created, updated, shared, log, ownerId, saved, licenseStatus, ...rest }) => rest;
 
 function search(body) {
   const c = body.FolderFilterCriteria ?? {};
@@ -114,7 +118,7 @@ function search(body) {
 function detail(id) {
   const f = folders.find((x) => x.IdFolder === id);
   if (!f) return null;
-  setSeed(id); // stable per folder
+  setSeed(id * 7919); // stable per folder; spread, or the first draw would be the same for all
   const docs = Array.from({ length: between(0, 6) }, (_, i) => ({
     IdFolderDocument: id * 10 + i,
     Comments: rnd() < 0.2 ? 'Διαβιβάζεται για ενέργεια.' : '',
@@ -167,7 +171,8 @@ function detail(id) {
       UpdatedDate: `/Date(${f.updated}-0000)/`,
       Comments: rnd() < 0.5 ? 'Η υπόθεση αφορά αίτημα που υποβλήθηκε ηλεκτρονικά.\nΑπαιτείται αυτοψία.' : '',
       Keywords: rnd() < 0.4 ? 'αυτοψία, προθεσμία' : '',
-      FolderTypeFolderStatus: { Title: f.StatusString, IdFolderType: INSTANCES.find((i) => i.Id === f.instanceId)?.IdFolderType },
+      ...(f.instanceId === LICENSING_INSTANCE ? { FolderTypePrototypeName: 'LicensingCase' } : {}),
+      FolderTypeFolderStatus: { Title: f.StatusString, Code: f.instanceId === LICENSING_INSTANCE ? (f.licenseStatus ?? 'licenseActive') : undefined, IdFolderType: INSTANCES.find((i) => i.Id === f.instanceId)?.IdFolderType },
       Asignees: f.assignees.map((u, i) => ({ IdAsignee: id * 10 + i, User: u })),
       FolderContacts: Array.from({ length: between(0, 4) }, (_, i) => ({
         IdFolderContact: id * 10 + i,
@@ -185,7 +190,7 @@ function detail(id) {
       FormioDataInputs: f.FormioDataInputs,
       Metadata: f.instanceId === 15 && id % 3 === 0 ? SAMPLE_METADATA : '',
       FolderLocations: [],
-      FolderFiles: [],
+      FolderFiles: id % 2 === 0 ? [{ IdFolderFile: id * 10 + 1, IdFolder: id, FileName: 'Αίτηση πολίτη.pdf', FileRelativePath: `folders/${id}/Αίτηση πολίτη.pdf`, FolderFileKind: { Id: 1, Title: 'Αίτηση' } }] : [],
       Martires: [],
       // Whatever the editor saved replaces the generated values.
       ...(f.saved ?? {}),
@@ -199,8 +204,11 @@ const ACTIONS = [
   ['Assign', 'Χρέωση'], ['Send', 'Αποστολή'], ['Return', 'Επιστροφή'], ['TakeOwnership', 'Ανάληψη Ελέγχου'],
   ['Archive', 'Αρχειοθέτηση'], ['UnArchive', 'Αναίρεση αρχειοθέτησης'], ['Share', 'Κοινή Χρήση'],
   ['Clone', 'Κλωνοποίηση'], ['ChangeType', 'Αλλαγή τύπου'], ['Delete', 'Διαγραφή'], ['MassivePrint', 'Μαζική Εκτύπωση'],
-  ['SendReplyToCitizen', 'Αποστολή Απάντησης'],
+  ['SendReplyToCitizen', 'Αποστολή Απάντησης'], ['RequestDikaiologitika', 'Ενημέρωση για επιπλέον δικαιολογητικά'],
+  ['ReturnMyShare', 'Επιστροφή Κοινοποίησης'], ['NotifyOfFolderDocuments', 'Γνωστοποίηση Εγγράφων Υπόθεσης'],
 ];
+/** The one code without the `Ui` prefix. */
+const NOTIFY = 'FoldersModule_NotifyOfFolderDocuments';
 
 /** What a folder can do now, from its state (so tests see actions change after a write). */
 function actionsFor(f) {
@@ -208,16 +216,17 @@ function actionsFor(f) {
   const can = {
     Archive: !archived, UnArchive: archived, Assign: !archived, Send: !archived, Return: !archived,
     TakeOwnership: !archived && !f.assignees.some((u) => u.Id === 1), Share: true, Clone: true,
-    ChangeType: !archived, Delete: true, MassivePrint: true, SendReplyToCitizen: false,
+    ChangeType: !archived, Delete: true, MassivePrint: true, SendReplyToCitizen: !archived, RequestDikaiologitika: !archived,
+    ReturnMyShare: !f.shareReturned, NotifyOfFolderDocuments: f.assignees.length > 0,
   };
   return ACTIONS.map(([code, name]) => ({
-    UiActionCode: P + code, UiActionName: name, CanExecute: can[code] ?? true, UiActionIsVisible: true,
+    UiActionCode: code === 'NotifyOfFolderDocuments' ? NOTIFY : P + code, UiActionName: name, CanExecute: can[code] ?? true, UiActionIsVisible: true,
     ValidationMessage: can[code] === false ? 'Δεν επιτρέπεται στην τρέχουσα κατάσταση της υπόθεσης.' : '',
   }));
 }
 
 const ok = (code, f) => ({ ActionCode: code.replace(P, ''), Action: code, Folder: { IdFolder: f.IdFolder, FolderName: f.FolderName } });
-const logEntry = (f, action, comment = '', target) => {
+export const logEntry = (f, action, comment = '', target) => {
   f.log = [...(f.log ?? []), {
     IdHistory: f.IdFolder * 100 + (f.log?.length ?? 0) + 50, Date: new Date().toISOString(), Action: action,
     Comment: comment, OrgUser1: USERS[0], OrgGroup2: target ? { Id: target, GroupName: groupName(target) } : undefined,
@@ -226,6 +235,16 @@ const logEntry = (f, action, comment = '', target) => {
   f.UpdatedDate = new Date(f.updated).toISOString().replace('Z', '0000');
   f.RecentEnergia = action;
 };
+
+/** POST /v2/folders/folder-document-notify/ */
+function notifyDocuments(body) {
+  const f = folders.find((x) => x.IdFolder === body.FolderId);
+  if (!f) return fail('Δεν έχει οριστεί υπόθεση');
+  const to = f.assignees.filter((u) => body.ReceiverUserIds?.includes(u.Id));
+  if (!to.length) return fail('Δεν έχουν οριστεί παραλήπτες');
+  logEntry(f, 'Γνωστοποίηση εγγράφων υπόθεσης', to.map((u) => u.DisplayName).join(', '));
+  return ok(NOTIFY, f);
+}
 
 /** POST /v2/folders/action/ — validation messages copied from Postman 58112. */
 function postAction(body) {
@@ -251,6 +270,19 @@ function postAction(body) {
       logEntry(f, 'Αποστολή', c, target);
       break;
     }
+    case P + 'SendReplyToCitizen':
+    case P + 'RequestDikaiologitika': {
+      const data = body.ActionParams?.CustomData ?? {};
+      const own = detail(f.IdFolder).Folder;
+      const wrong = (list, ids) => (list ? list.split(',').map(Number).filter((x) => !ids.includes(x)) : []);
+      const docs = wrong(data.DocumentIds, own.FolderDocuments.map((d) => d.Document.Document.IdDocument));
+      if (docs.length) return fail(`Τα έγγραφα ${docs.join(', ')} δεν ανήκουν στην υπόθεση`);
+      const files = wrong(data.FolderFilesIds, own.FolderFiles.map((x) => x.IdFolderFile));
+      if (files.length) return fail(`Τα αρχεία ${files.join(', ')} δεν ανήκουν στην υπόθεση`);
+      logEntry(f, a.UiActionName, `Μήνυμα: ${c}`);
+      break;
+    }
+    case P + 'ReturnMyShare': f.shareReturned = true; logEntry(f, 'Επιστροφή κοινοποίησης', c); break;
     case P + 'Clone': {
       const copy = { ...f, IdFolder: nextId++, FolderName: `${f.FolderName} (αντίγραφο)`, log: [], created: Date.now(), updated: Date.now() };
       copy.CreatedDate = copy.UpdatedDate = new Date().toISOString().replace('Z', '0000');
@@ -422,8 +454,9 @@ export function handleFolders({ req, res, url, path, raw, body }) {
       }),
     });
   }
-  if (req.method === 'POST' && process.env.MOCK_LOG && /\/v2\/folders\/(action|assign|share|change-type|massive-print)\//.test(path)) console.log('write', path, raw);
+  if (req.method === 'POST' && process.env.MOCK_LOG && /\/v2\/folders\/(action|assign|share|change-type|massive-print|folder-document-notify)\//.test(path)) console.log('write', path, raw);
   if (path === '/services/v2/folders/action/') return send(res, 200, postAction(body));
+  if (path === '/services/v2/folders/folder-document-notify/') return send(res, 200, notifyDocuments(body));
   if (path === '/services/v2/folders/assign/') return send(res, 200, assign(body));
   if (path === '/services/v2/folders/share/') return send(res, 200, share(body));
   if (path === '/services/v2/folders/change-type/') return send(res, 200, changeType(body));

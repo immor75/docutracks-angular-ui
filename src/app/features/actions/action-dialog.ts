@@ -21,7 +21,7 @@ import { ActionRunner, ActionTarget } from './action-runner';
 import { OrgPicker, PickItem, PickMode, flatUsers, flattenTree, groupKey, userKey } from '../../shared/org-picker';
 
 /** Kinds that need the full folder (current assignees, shares, type, documents). */
-const NEEDS_FOLDER = new Set(['assign', 'share', 'changeType', 'print', 'confirm']);
+const NEEDS_FOLDER = new Set(['assign', 'share', 'changeType', 'print', 'reply', 'notify', 'confirm']);
 
 /**
  * One dialog for every write action, on the native <dialog> element: focus trap,
@@ -43,7 +43,11 @@ export class ActionDialog {
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly errorMessage = errorMessage;
-  protected readonly open = this.runner.current;
+  /** Every open action but those of licences, which have their own dialog. */
+  protected readonly open = computed(() => {
+    const o = this.runner.current();
+    return o && o.spec.kind !== 'licensing' ? o : null;
+  });
   /** Form state resets when this changes (a new action), not when a retry narrows the targets. */
   private readonly session = computed(() => this.open()?.seq ?? 0);
   protected readonly spec = computed(() => this.open()?.spec ?? null);
@@ -99,6 +103,11 @@ export class ActionDialog {
     this.session();
     return new Set(this.documents().map((d) => d.copyId));
   });
+  /** Reply: the document that goes with it (0 = none) and the files of the folder. */
+  protected readonly replyDoc = linkedSignal(() => (this.session(), 0));
+  protected readonly replyFiles = linkedSignal<Set<number>>(() => (this.session(), new Set<number>()));
+  /** Notify: nobody is preselected, as in the classic form. */
+  protected readonly receivers = linkedSignal<Set<number>>(() => (this.session(), new Set<number>()));
   protected readonly error = linkedSignal<string | null>(() => {
     this.session();
     return null;
@@ -163,6 +172,30 @@ export class ActionDialog {
       })),
   );
 
+  /** Documents that can go with a reply: the API takes document ids here, not copy ids. */
+  protected readonly replyDocuments = computed(() =>
+    (this.f()?.FolderDocuments ?? [])
+      .filter((d) => !d.IsWithdrawn && d.Document?.Document?.IdDocument)
+      .map((d) => ({
+        id: d.Document!.Document!.IdDocument!,
+        title: d.Document?.Document?.Title || '(χωρίς θέμα)',
+        kind: d.DocumentKind?.Title ?? '',
+        date: d.CreationDateString ?? '',
+      })),
+  );
+  protected readonly files = computed(() =>
+    (this.f()?.FolderFiles ?? [])
+      .filter((x) => x.IdFolderFile)
+      .map((x) => ({
+        id: x.IdFolderFile!,
+        name: x.FileName || x.FileRelativePath?.split(/[\\/]/).pop() || `Αρχείο ${x.IdFolderFile}`,
+        kind: x.FolderFileKind?.Title ?? '',
+      })),
+  );
+  protected readonly handlers = computed(() =>
+    (this.f()?.Asignees ?? []).filter((a) => a.User?.Id).map((a) => ({ id: a.User!.Id!, name: personName(a.User) })),
+  );
+
   /* ---------- Validation and submit ---------- */
 
   protected readonly busy = computed(() => this.runner.running());
@@ -190,6 +223,8 @@ export class ActionDialog {
         return !this.instanceId() || this.instanceId() === this.f()?.FolderTypeInstanceId;
       case 'print':
         return !this.docIds().size;
+      case 'notify':
+        return !this.receivers().size;
       default:
         return false;
     }
@@ -218,12 +253,15 @@ export class ActionDialog {
   }
 
   protected toggleDoc(id: number): void {
-    this.docIds.update((s) => {
-      const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    this.docIds.update((s) => toggled(s, id));
+  }
+
+  protected toggleFile(id: number): void {
+    this.replyFiles.update((s) => toggled(s, id));
+  }
+
+  protected toggleReceiver(id: number): void {
+    this.receivers.update((s) => toggled(s, id));
   }
 
   protected toggleAllDocs(): void {
@@ -279,6 +317,16 @@ export class ActionDialog {
             this.actions.body(t.id, code, { ActionParams: emptyParams(comment), FolderTypeInstanceId: inst }),
           );
       }
+      case 'reply': {
+        const doc = this.replyDoc();
+        const CustomData = { DocumentIds: doc ? String(doc) : '', FolderFilesIds: [...this.replyFiles()].join(',') };
+        return (t) =>
+          this.actions.run('action', this.actions.body(t.id, code, { ActionParams: { ...emptyParams(comment), CustomData } }));
+      }
+      case 'notify': {
+        const ids = [...this.receivers()];
+        return (t) => this.actions.run('notifyDocuments', this.actions.body(t.id, code, { ReceiverUserIds: ids }));
+      }
       case 'print': {
         const ids = [...this.docIds()];
         return (t) =>
@@ -324,6 +372,12 @@ export class ActionDialog {
     }
     return [];
   }
+}
+
+function toggled(set: ReadonlySet<number>, id: number): Set<number> {
+  const next = new Set(set);
+  if (!next.delete(id)) next.add(id);
+  return next;
 }
 
 function download(blob: Blob, name: string): void {

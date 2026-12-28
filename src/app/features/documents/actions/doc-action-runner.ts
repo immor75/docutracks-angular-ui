@@ -21,6 +21,17 @@ export const IN_APP = new Set([
   'UiAssign', 'UiNotify', 'UiInform', 'UiChangeCreator',
   // wave γ: groups
   'UiSend', 'UiSendToChild', 'UiSendToFirstLevelChild',
+  // drafts: signatures, conversion, assignment
+  'UiSendToSign', 'UiUnSign', 'UiGrabSxedio', 'UiConvertSxedio', 'UiConvertSxedioAndUploadFile', 'UiAssignSxedio',
+  // opinion, approval, tasks
+  'UiAssignForConsult', 'UiRegisterConsult', 'UiSendForApproval', 'UiTaskAssignment', 'UiValidateTaskAssignment',
+  // protocol, copies and files
+  'UiForwardMainProtocol', 'UiForwardForProcessing', 'UiCreateExactCopy', 'UiSignatureVerifiersNotification', 'UiAddDoc',
+  'UiInvertDocument', 'UiRestoreDocument', 'UiAdminInitialize',
+  // publication
+  'UiDiavgeiaPublish', 'UiDiavgeiaEdit', 'UiKimdisPublish', 'UiNationalPrintHousePublish',
+  // integrations of some organisations: politis.gov.gr, their site, Κοινωφελείς
+  'UiPolitisUpdate', 'UiSitePublish', 'UiSendForSitePublish', 'UiSendForOrgDefinition', 'UiPublishToPublicBenefit',
   // phase 7: signing has its own dialog
   'UiSign',
 ]);
@@ -124,7 +135,8 @@ export class DocActionRunner {
     const openId = openDocumentId(this.router.url);
     if (open.code === 'UiDelete' && openId !== null && byId.get(openId)?.Success) this.list.close();
     if (!failed.length) {
-      this.toasts.success(open.targets.length > 1 ? `${title}: ολοκληρώθηκε για ${done} έγγραφα.` : `${title}: ολοκληρώθηκε.`);
+      const said = open.targets.length === 1 ? byId.get(open.targets[0].id)?.Message?.trim() : '';
+      this.toasts.success(open.targets.length > 1 ? `${title}: ολοκληρώθηκε για ${done} έγγραφα.` : `${title}: ${said || 'ολοκληρώθηκε.'}`);
       this.current.set(null);
       return true;
     }

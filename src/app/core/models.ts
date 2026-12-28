@@ -167,6 +167,7 @@ export interface FolderModule {
     DocumentKind?: { Title: string };
     Document?: { IdDocumentCopy?: number; Document?: { IdDocument?: number; Title?: string; IssueDate?: string } };
   }[];
+  FolderFiles?: { IdFolderFile?: number; FileName?: string; FileRelativePath?: string; FolderFileKind?: { Title?: string } | null }[];
   Histories?: {
     IdHistory: number;
     Date: string;
@@ -222,7 +223,15 @@ export interface FolderActionsResponse {
 export interface ActionParams {
   Comment: string;
   SelectedTargetOwningGroupId: number;
-  CustomData: unknown[];
+  /** `[]` for most actions; the replies to the citizen name what is attached. */
+  CustomData: unknown[] | FolderReplyData;
+}
+
+/** Attachments of «Αποστολή Απάντησης» and «Ενημέρωση για επιπλέον δικαιολογητικά»: ids joined with commas. */
+export interface FolderReplyData {
+  /** Document ids (not copy ids). */
+  DocumentIds: string;
+  FolderFilesIds: string;
 }
 
 /** Body of `/v2/folders/action|assign|share|change-type|massive-print/`. */
@@ -237,6 +246,7 @@ export interface FolderActionRequest {
   UsersGroupsIds?: string;
   FolderTypeInstanceId?: number;
   DocumentCopyIds?: number[];
+  ReceiverUserIds?: number[];
 }
 
 /** Success has no `Success` field (Postman 58112); failure is `Success: false` + ErrorInfo. */
