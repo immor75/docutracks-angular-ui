@@ -74,7 +74,8 @@ import { NameEditor } from './name-editor';
     .twisty { flex: none; display: grid; place-items: center; width: 24px; height: 28px; margin-right: -4px; color: var(--shade-6); }
     .root { color: var(--accent-dark); }
     .mark { color: var(--secondary); }
-    .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* The accent of a Greek capital hangs out on the left; without the padding it is cut. */
+    .name { margin-left: -3px; padding-left: 3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     @media (pointer: coarse) { .row { min-height: 44px; } .twisty { width: 36px; height: 44px; } }
   `,
 })
