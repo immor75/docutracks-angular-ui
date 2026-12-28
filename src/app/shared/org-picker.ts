@@ -80,80 +80,88 @@ const MAX_ROWS = 300;
             @if (where(p); as w) {
               <span class="chip__where">· {{ w }}</span>
             }
-            <button type="button" (click)="toggle(p)" [attr.aria-label]="'Αφαίρεση ' + p.name + (where(p) ? ' (' + where(p) + ')' : '')">
-              <app-icon name="close" [size]="14" />
-            </button>
+            @if (!disabled() && !locked().has(p.key)) {
+              <button type="button" (click)="toggle(p)" [attr.aria-label]="'Αφαίρεση ' + p.name + (where(p) ? ' (' + where(p) + ')' : '')">
+                <app-icon name="close" [size]="14" />
+              </button>
+            } @else {
+              <span class="sr-only">(δεν αλλάζει)</span>
+            }
           </li>
         }
       </ul>
     }
-    <div class="search">
-      <app-icon name="search" [size]="18" />
-      <label class="sr-only" [for]="id + '-q'">{{ label() }}</label>
-      <input
-        [id]="id + '-q'"
-        type="search"
-        autocomplete="off"
-        [placeholder]="placeholder()"
-        [value]="q()"
-        (input)="q.set($any($event.target).value)"
-        (keydown.enter)="$event.preventDefault()"
-      />
-    </div>
-    @if (loading()) {
-      <div class="rows" role="status" aria-label="Φόρτωση">
-        @for (w of [60, 40, 75, 50]; track $index) {
-          <span class="skel" [style.width.%]="w"></span>
-        }
+    @if (!disabled()) {
+      <div class="search">
+        <app-icon name="search" [size]="18" />
+        <label class="sr-only" [for]="id + '-q'">{{ label() }}</label>
+        <input
+          [id]="id + '-q'"
+          type="search"
+          autocomplete="off"
+          [placeholder]="placeholder()"
+          [value]="q()"
+          (input)="q.set($any($event.target).value)"
+          (keydown.enter)="$event.preventDefault()"
+        />
       </div>
-    } @else {
-      <ul class="rows" [attr.aria-label]="label()">
-        @for (it of visible(); track it.key) {
-          <li [style.--depth]="query() ? 0 : it.depth" [class.is-group]="it.type === 'group'">
-            @if (!query() && it.hasChildren) {
-              <button
-                type="button"
-                class="twisty"
-                [attr.aria-expanded]="expanded().has(it.key)"
-                [attr.aria-label]="(expanded().has(it.key) ? 'Σύμπτυξη ' : 'Ανάπτυξη ') + it.name"
-                (click)="expand(it)"
-              >
-                <app-icon [name]="expanded().has(it.key) ? 'chevron-down' : 'chevron-right'" [size]="16" />
-              </button>
-            } @else {
-              <span class="twisty" aria-hidden="true"></span>
-            }
-            @if (selectable(it)) {
-              <label class="check" [class.off]="isDisabled(it)">
-                <input
-                  [type]="multi() ? 'checkbox' : 'radio'"
-                  [name]="id"
-                  [checked]="keys().has(it.key)"
-                  [disabled]="isDisabled(it)"
-                  (change)="toggle(it)"
-                />
-                <app-icon [name]="it.type === 'group' ? groupIcon() : 'user'" [size]="16" />
-                <span class="name" [attr.title]="it.path ? it.name + ' · ' + it.path : it.name">
-                  {{ it.name }}
-                  @if (query() && it.path) {
-                    <small>{{ it.path }}</small>
-                  }
-                </span>
-              </label>
-            } @else {
-              <button type="button" class="label" (click)="expand(it)">
-                <app-icon name="users" [size]="16" />
-                <span class="name">{{ it.name }}</span>
-              </button>
-            }
-          </li>
-        } @empty {
-          <li class="empty">{{ query() ? 'Δεν βρέθηκαν αποτελέσματα.' : 'Δεν υπάρχουν επιλογές.' }}</li>
-        }
-        @if (more() > 0) {
-          <li class="empty">και {{ more() }} ακόμη· πληκτρολογήστε για να περιορίσετε τη λίστα.</li>
-        }
-      </ul>
+      @if (loading()) {
+        <div class="rows" role="status" aria-label="Φόρτωση">
+          @for (w of [60, 40, 75, 50]; track $index) {
+            <span class="skel" [style.width.%]="w"></span>
+          }
+        </div>
+      } @else {
+        <ul class="rows" [attr.aria-label]="label()">
+          @for (it of visible(); track it.key) {
+            <li [style.--depth]="query() ? 0 : it.depth" [class.is-group]="it.type === 'group'">
+              @if (!query() && it.hasChildren) {
+                <button
+                  type="button"
+                  class="twisty"
+                  [attr.aria-expanded]="expanded().has(it.key)"
+                  [attr.aria-label]="(expanded().has(it.key) ? 'Σύμπτυξη ' : 'Ανάπτυξη ') + it.name"
+                  (click)="expand(it)"
+                >
+                  <app-icon [name]="expanded().has(it.key) ? 'chevron-down' : 'chevron-right'" [size]="16" />
+                </button>
+              } @else {
+                <span class="twisty" aria-hidden="true"></span>
+              }
+              @if (selectable(it)) {
+                <label class="check" [class.off]="isDisabled(it)">
+                  <input
+                    [type]="multi() ? 'checkbox' : 'radio'"
+                    [name]="id"
+                    [checked]="keys().has(it.key)"
+                    [disabled]="isDisabled(it)"
+                    (change)="toggle(it)"
+                  />
+                  <app-icon [name]="it.type === 'group' ? groupIcon() : 'user'" [size]="16" />
+                  <span class="name" [attr.title]="it.path ? it.name + ' · ' + it.path : it.name">
+                    {{ it.name }}
+                    @if (query() && it.path) {
+                      <small>{{ it.path }}</small>
+                    }
+                  </span>
+                </label>
+              } @else {
+                <button type="button" class="label" (click)="expand(it)">
+                  <app-icon [name]="groupIcon()" [size]="16" />
+                  <span class="name">{{ it.name }}</span>
+                </button>
+              }
+            </li>
+          } @empty {
+            <li class="empty">{{ query() ? 'Δεν βρέθηκαν αποτελέσματα.' : 'Δεν υπάρχουν επιλογές.' }}</li>
+          }
+          @if (more() > 0) {
+            <li class="empty">και {{ more() }} ακόμη· πληκτρολογήστε για να περιορίσετε τη λίστα.</li>
+          }
+        </ul>
+      }
+    } @else if (!selected().length) {
+      <p class="empty">Καμία επιλογή.</p>
     }
   `,
   styles: `
@@ -187,9 +195,9 @@ const MAX_ROWS = 300;
     .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .name small { display: block; color: var(--secondary); font-size: var(--fs-tiny); line-height: var(--lh-tiny); overflow: hidden; text-overflow: ellipsis; }
     .is-group .name { font-weight: 500; }
-    .empty { padding: var(--s-3); color: var(--secondary); font-size: var(--fs-small); }
+    .empty { margin: 0; padding: var(--s-3); color: var(--secondary); font-size: var(--fs-small); }
     .chip app-icon { opacity: 0.8; }
-    .chip__where { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.8; }
+    .chip__where { max-width: 22ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   `,
 })
 export class OrgPicker {
@@ -204,6 +212,10 @@ export class OrgPicker {
   readonly placeholder = input('Αναζήτηση…');
   /** When set, only these groups can be chosen (send: Owner/Editor groups of the folder type). */
   readonly allowedGroups = input<ReadonlySet<number> | null>(null);
+  /** Keys of picks that stay: shown, but not removed. */
+  readonly locked = input<ReadonlySet<string>>(new Set<string>());
+  /** Only shows the picks. */
+  readonly disabled = input(false);
   readonly selected = model<PickItem[]>([]);
 
   /** Names that more than one entry carries (the same person in two groups). */
@@ -231,12 +243,15 @@ export class OrgPicker {
   /** Top two levels open by default; resets when the items change. */
   protected readonly expanded = linkedSignal(() => new Set(this.items().filter((i) => i.depth === 0).map((i) => i.key)));
 
+  /** Rows with a negative id are headings of the tree. */
   protected selectable(it: PickItem): boolean {
+    if (it.id < 0) return false;
     const m = this.mode();
     return m === 'both' || (m === 'users' ? it.type === 'user' : it.type === 'group');
   }
 
   protected isDisabled(it: PickItem): boolean {
+    if (this.locked().has(it.key)) return true;
     const allowed = this.allowedGroups();
     return !!allowed && it.type === 'group' && !allowed.has(it.id);
   }

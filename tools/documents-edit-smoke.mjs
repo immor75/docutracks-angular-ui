@@ -52,7 +52,7 @@ const action = async (name) => {
   const inline = bar.locator(':scope > a.btn', { hasText: name });
   if (await inline.count()) return inline.click();
   await bar.getByRole('button', { name: 'Περισσότερα' }).click();
-  await bar.getByRole('menuitem', { name: new RegExp('^' + name) }).click();
+  await bar.getByRole('menuitem', { name: new RegExp('^' + name + '$') }).click();
 };
 const pickGroup = async (key, search, name) => {
   await field(key).getByRole('searchbox').fill(search);

@@ -25,7 +25,7 @@ import { dash, fileSize, formatDate, statusKind } from '../../shared/format';
 import { saveBlob } from '../../shared/save-file';
 import { Toasts } from '../../ui/toasts';
 import { Icon } from '../../ui/icon';
-import { DocActionRunner } from './actions/doc-action-runner';
+import { DocActionRunner, NEW_FROM } from './actions/doc-action-runner';
 import { DocumentActions } from './document-actions';
 import { DocumentListStore } from './document-list.store';
 import { ScrollEdges } from '../../ui/scroll-edges';
@@ -298,8 +298,8 @@ export class DocumentDetail {
     const back = this.router.url;
     if (a.Code === 'UiViewHist') this.tab.set('history');
     else if (a.Code === 'UiEdit') void this.router.navigate([DOCUMENTS, this.id(), 'edit'], { queryParams: { back } });
-    else if (a.Code === 'UiAnswer' || a.Code === 'UiClone') {
-      void this.router.navigate([DOCUMENTS, 'new'], { queryParams: { from: this.id(), mode: a.Code === 'UiAnswer' ? 'answer' : 'clone', back } });
+    else if (NEW_FROM[a.Code]) {
+      void this.router.navigate([DOCUMENTS, 'new'], { queryParams: { from: this.id(), mode: NEW_FROM[a.Code], back } });
     } else this.runner.open(a.Code, a.Name, [{ id: this.id(), title: this.title() }]);
   }
 

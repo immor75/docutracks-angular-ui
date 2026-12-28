@@ -1,7 +1,7 @@
 // Smoke test for phase 7 against the mock: mass actions from the list selection (menu from
 // `POST actions`, run on the documents that can, the rest listed with the reason, partial
 // failure keeps the failed ones selected) and signing (single and mass, remote with OTP,
-// without digital signature for drafts, USB token sent to the classic UI), with axe.
+// without digital signature for drafts, USB token for one document at a time), with axe.
 // The sign-in values typed here are the mock's test values, never real ones.
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
@@ -180,7 +180,7 @@ await step('mass remote signing: OTP, wrong OTP, then signed', async () => {
   await sign().waitFor({ state: 'hidden' });
 });
 
-await step('USB token: sent to the classic UI', async () => {
+await step('USB token: asks for the extension', async () => {
   await settled();
   const list = await api('/services/v2/documents/search', { GroupId: 2, FolderKey: '3.0.Global', Period: { Range: 6 }, Sort: { Column: 'IssueDate', Direction: 'desc' }, PageNumber: 1, PageSize: 50 });
   const acts = await api('/services/v2/documents/actions', { GroupId: 2, DocumentIds: list.Payload.Data.map((r) => r.Id) });
@@ -191,8 +191,9 @@ await step('USB token: sent to the classic UI', async () => {
   await page.locator('app-document-actions a.btn', { hasText: 'Υπογραφή' }).click();
   await sign().locator('form[aria-busy=false]').waitFor();
   await sign().getByLabel('Υπογραφή με').selectOption({ label: 'Safenet (USB token)' });
-  await sign().getByText(/πρόσθετου του browser/).waitFor();
-  expect(/UiSign/.test(await sign().getByRole('link', { name: /κλασικό UI/ }).getAttribute('href')), 'classic link');
+  await sign().getByText(/Docutracks Signer/).waitFor();
+  expect(/signer-chrome/.test(await sign().getByRole('link', { name: 'Λήψη πρόσθετου' }).getAttribute('href')), 'link to the extension');
+  expect(await sign().locator('button[type=submit]').isDisabled(), 'cannot sign without it');
   expect(!(await sign().getByLabel('Κωδικός', { exact: true }).count()), 'no password for USB');
   await page.keyboard.press('Escape');
 });

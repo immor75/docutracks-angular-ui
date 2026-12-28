@@ -57,6 +57,13 @@ const ICON: Record<string, IconName> = {
   UiSendForSitePublish: 'send',
   UiSendForOrgDefinition: 'send',
   UiPublishToPublicBenefit: 'external',
+  UiRepetition: 'refresh',
+  UiEditSignatures: 'edit',
+  UiAssignToDifferentDepartments: 'user-add',
+  UiKimdisApiPublish: 'external',
+  UiApprove: 'done',
+  ProtocolApp_FoldersModule_UiCreateFolder: 'folder',
+  ProtocolApp_PersonalFoldersModule_UiAddDocumentToPersonalFolder: 'folder',
 };
 
 /** Sections of «Περισσότερα», in this order; what opens the classic UI goes last, on its own. */
@@ -77,9 +84,9 @@ const SECTION: Record<string, Section> = {
   UiSendToFirstLevelChild: 'move', UiForwardMainProtocol: 'move', UiReturn: 'move', UiAnswer: 'move',
   UiSendToSign: 'move', UiSign: 'move', UiUnSign: 'move', UiGrabSxedio: 'move', UiAssignSxedio: 'move',
   UiRegisterConsult: 'move', UiSendForApproval: 'move', UiTaskAssignment: 'move', UiValidateTaskAssignment: 'move',
-  UiForwardForProcessing: 'move',
+  UiForwardForProcessing: 'move', UiApprove: 'move', UiEditSignatures: 'move', UiAssignToDifferentDepartments: 'move',
   UiNotify: 'inform', UiInform: 'inform', UiSignatureVerifiersNotification: 'inform',
-  UiDiavgeiaPublish: 'publish', UiDiavgeiaEdit: 'publish', UiKimdisPublish: 'publish', UiNationalPrintHousePublish: 'publish',
+  UiDiavgeiaPublish: 'publish', UiDiavgeiaEdit: 'publish', UiKimdisPublish: 'publish', UiKimdisApiPublish: 'publish', UiNationalPrintHousePublish: 'publish',
   UiPolitisUpdate: 'publish', UiSitePublish: 'publish', UiSendForSitePublish: 'publish', UiPublishToPublicBenefit: 'publish',
   UiSendForOrgDefinition: 'move',
   UiClone: 'create', UiRepetition: 'create', UiCreateExactCopy: 'create', UiConvertSxedio: 'create',

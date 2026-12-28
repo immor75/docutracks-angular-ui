@@ -13,14 +13,14 @@ import { RegisterStore } from './register-store';
 /** Types registered here: all four of test-new (8α Εισερχόμενο, 8β Σχέδιο, 8γ Εξερχόμενο, Υποστηρικτικά). */
 export const IN_APP_TYPES = new Set([1, 6, 7, 5]);
 
-const MODES: Record<NewFromMode, string> = { answer: 'Απάντηση', clone: 'Κλωνοποίηση' };
+const MODES: Record<NewFromMode, string> = { answer: 'Απάντηση', clone: 'Κλωνοποίηση', repetition: 'Ορθή Επανάληψη' };
 
 /**
  * «Νέο έγγραφο» at `/documents/new?t=<NewType>&old=1&back=<list url>`. Without `t`, the type is
  * chosen first (UINewSelection). The form is the server's description of DocumentPropertiesEditor
  * for the type, as «Σύντομη» (one page) or «Αναλυτική» (tabs) registration.
  *
- * The same page answers or clones a document (`&from=<id>&mode=answer|clone`: the server
+ * The same page answers or clones a document (`&from=<id>&mode=answer|clone|repetition`: the server
  * prefills the form) and edits one (`/documents/<id>/edit`: its current values, some read-only).
  */
 /** Icon and one line for each document type of «Νέο έγγραφο», by its title. */
@@ -69,7 +69,7 @@ export class RegisterPage {
     const edit = this.store.editId();
     const from = this.store.from();
     if (edit) return CLASSIC.documentAction(g, 'UiEdit', edit);
-    if (from) return CLASSIC.documentAction(g, from.mode === 'answer' ? 'UiAnswer' : 'UiClone', from.from);
+    if (from) return CLASSIC.documentAction(g, { answer: 'UiAnswer', clone: 'UiClone', repetition: 'UiRepetition' }[from.mode], from.from);
     return CLASSIC.newDocument(g);
   });
   protected readonly isEdit = this.store.isEdit;
@@ -153,7 +153,8 @@ export class RegisterPage {
       const t = Number(this.t());
       const id = Number(this.id());
       const from = Number(this.from());
-      const mode = this.mode() === 'answer' || this.mode() === 'clone' ? (this.mode() as NewFromMode) : null;
+      const asked = this.mode() ?? '';
+      const mode = Object.hasOwn(MODES, asked) ? (asked as NewFromMode) : null;
       const old = this.old() === '1';
       untracked(() => {
         this.store.editId.set(Number.isFinite(id) && id > 0 ? id : null);

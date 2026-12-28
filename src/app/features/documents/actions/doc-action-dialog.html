@@ -1,4 +1,4 @@
-<dialog #dialog class="dlg" [attr.aria-labelledby]="id + '-title'" (cancel)="cancel($event)">
+<dialog #dialog class="dlg" [class.dlg--wide]="wide()" [attr.aria-labelledby]="id + '-title'" (cancel)="cancel($event)">
   @if (open()) {
     <form class="dlg__box" novalidate (submit)="submit($event)" [attr.aria-busy]="busy() || form.isLoading()">
       <header class="dlg__head">
@@ -35,7 +35,7 @@
             </p>
           } @else {
             @for (fld of fields(); track fld.Key) {
-              <div class="field" [attr.data-field]="fld.Key">
+              <div class="field" [hidden]="fld.Kind === 'hidden'" [attr.data-field]="fld.Key">
                 @switch (fld.Kind) {
                   @case ('comment') {
                     <label class="label" [for]="fieldId(fld.Key)">
@@ -64,27 +64,39 @@
                         <span class="req">(υποχρεωτικό)</span>
                       }
                     </label>
-                    <select
-                      class="input"
-                      [id]="fieldId(fld.Key)"
-                      (change)="setSelect(fld.Key, $any($event.target).value)"
-                      [attr.aria-invalid]="!!invalid()[fld.Key] || null"
-                      [attr.aria-describedby]="invalid()[fld.Key] ? errId(fld.Key) : null"
-                    >
-                      @if (state().select[fld.Key] === null) {
-                        <option value="" selected>-- Επιλέξτε --</option>
-                      }
-                      @for (o of fld.Options; track o.Id) {
-                        <option
-                          [value]="o.Id"
-                          [selected]="o.Id === state().select[fld.Key]"
-                          [disabled]="o.Disabled"
-                          [attr.title]="o.Reason || null"
-                        >
-                          {{ o.Label }}{{ o.Disabled && o.Reason ? ' (' + o.Reason + ')' : '' }}
-                        </option>
-                      }
-                    </select>
+                    @if (fld.Source && fld.DependsOn) {
+                      <app-dependent-select
+                        [field]="fld"
+                        [parent]="state().select[fld.DependsOn] ?? null"
+                        [value]="state().select[fld.Key] ?? null"
+                        [inputId]="fieldId(fld.Key)"
+                        [invalid]="!!invalid()[fld.Key]"
+                        [describedBy]="describedBy(fld)"
+                        (valueChange)="setSelect(fld.Key, $event)"
+                      />
+                    } @else {
+                      <select
+                        class="input"
+                        [id]="fieldId(fld.Key)"
+                        (change)="setSelect(fld.Key, $any($event.target).value)"
+                        [attr.aria-invalid]="!!invalid()[fld.Key] || null"
+                        [attr.aria-describedby]="invalid()[fld.Key] ? errId(fld.Key) : null"
+                      >
+                        @if (state().select[fld.Key] === null) {
+                          <option value="" selected>-- Επιλέξτε --</option>
+                        }
+                        @for (o of fld.Options; track o.Id) {
+                          <option
+                            [value]="o.Id"
+                            [selected]="o.Id === state().select[fld.Key]"
+                            [disabled]="o.Disabled"
+                            [attr.title]="o.Reason || null"
+                          >
+                            {{ o.Label }}{{ o.Disabled && o.Reason ? ' (' + o.Reason + ')' : '' }}
+                          </option>
+                        }
+                      </select>
+                    }
                   }
                   @case ('text') {
                     <label class="label" [for]="fieldId(fld.Key)">
@@ -162,7 +174,64 @@
                     </div>
                   }
                   @case ('warning') {
-                    <p class="warn" role="status"><app-icon name="alert" [size]="18" /><span>{{ fld.Label }}</span></p>
+                    <div class="warn" [class.warn--info]="fld.Tone === 'info'" [class.warn--error]="fld.Tone === 'error'" role="status">
+                      <app-icon [name]="fld.Tone === 'info' ? 'info' : 'alert'" [size]="18" />
+                      <div>
+                        {{ fld.Label }}
+                        @if (fld.Lines?.length) {
+                          <ul>
+                            @for (l of fld.Lines; track $index) {
+                              <li>{{ l }}</li>
+                            }
+                          </ul>
+                        }
+                      </div>
+                    </div>
+                  }
+                  @case ('mailRecipients') {
+                    <span class="label" [id]="fieldId(fld.Key) + '-label'">{{ fld.Label }}</span>
+                    @if (fld.AllowNew) {
+                      <label class="sr-only" [for]="fieldId(fld.Key)">Προσθήκη επαφής: {{ fld.Label }}</label>
+                    }
+                    <app-mail-recipients
+                      [field]="fld"
+                      [value]="state().mail[fld.Key] ?? []"
+                      [search]="searchOf(fld.Source ?? '')"
+                      [inputId]="fieldId(fld.Key)"
+                      [labelId]="fieldId(fld.Key) + '-label'"
+                      [describedBy]="describedBy(fld)"
+                      (valueChange)="setMail(fld.Key, $event)"
+                    />
+                  }
+                  @case ('relatedFiles') {
+                    <div role="group" class="files" [attr.aria-labelledby]="fieldId(fld.Key)">
+                      <span class="label" [id]="fieldId(fld.Key)">{{ fld.Label }}</span>
+                      <app-related-files [field]="fld" [value]="state().related[fld.Key] ?? []" (valueChange)="setRelated(fld.Key, $event)" />
+                    </div>
+                  }
+                  @case ('preview') {
+                    <app-action-preview [sections]="fld.Sections" />
+                  }
+                  @case ('chain') {
+                    <span class="label">{{ fld.Label }}</span>
+                    <app-signature-steps [request]="chain()" />
+                  }
+                  @case ('folderTree') {
+                    <span class="label" aria-hidden="true">
+                      {{ fld.Label }}
+                      @if (isRequired(fld)) {
+                        <span class="req">(υποχρεωτικό)</span>
+                      }
+                    </span>
+                    <app-org-picker
+                      [items]="items()[fld.Key] ?? []"
+                      mode="groups"
+                      groupIcon="folder"
+                      [label]="fld.Label"
+                      placeholder="Αναζήτηση φακέλου…"
+                      [selected]="state().people[fld.Key] ?? []"
+                      (selectedChange)="setFolders(fld.Key, $event)"
+                    />
                   }
                   @case ('search') {
                     <label class="label" [for]="fieldId(fld.Key)">
@@ -224,6 +293,9 @@
                       [mode]="fld.Pick"
                       [multi]="fld.Multi"
                       [label]="fld.Label"
+                      [allowedGroups]="limits()[fld.Key].allowed"
+                      [locked]="limits()[fld.Key].locked"
+                      [disabled]="!!fld.Disabled"
                       [placeholder]="fld.Pick === 'users' ? 'Αναζήτηση χρήστη…' : 'Αναζήτηση υπηρεσίας…'"
                       [selected]="state().people[fld.Key] ?? []"
                       (selectedChange)="setPeople(fld, $event)"
@@ -315,14 +387,14 @@
       </div>
 
       <footer class="dlg__foot">
-        <button type="button" class="btn" (click)="cancel()" [disabled]="busy()">Ακύρωση</button>
+        <button type="button" class="btn" (click)="cancel()" [disabled]="busy()">{{ f() && !f()!.Submit && !f()!.Classic ? 'Κλείσιμο' : 'Ακύρωση' }}</button>
         @if (f()?.Classic) {
           @if (classicHref(); as href) {
             <a class="btn btn--primary" [href]="href">
               <app-icon name="external" [size]="18" /> Άνοιγμα στο κλασικό UI
             </a>
           }
-        } @else {
+        } @else if (!f() || f()?.Submit) {
           <button
             type="submit"
             class="btn"

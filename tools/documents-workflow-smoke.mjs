@@ -232,8 +232,8 @@ await step('classic actions keep their link and say so', async () => {
   await openDoc(d.Id, '1.11.GroupOwned');
   const bar = detail().locator('app-document-actions');
   await bar.getByRole('button', { name: 'Περισσότερα' }).click();
-  const copy = bar.getByRole('menuitem', { name: /Ορθή Επανάληψη/ });
-  expect(/\/el\/Document\/2\/UiRepetition\//.test(await copy.getAttribute('href')), 'classic href');
+  const copy = bar.getByRole('menuitem', { name: /Αναλυτική Προβολή/ });
+  expect(/\/el\/Document\/2\/UiViewDocDetails\//.test(await copy.getAttribute('href')), 'classic href');
   expect((await copy.textContent()).includes('(κλασικό UI)'), 'marked');
   // In-app pages (8γ) keep the classic href for a middle click, unmarked.
   const clone = bar.getByRole('menuitem', { name: /Κλωνοποίηση/ });

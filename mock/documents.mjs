@@ -9,6 +9,7 @@ import { zip } from './zip.mjs';
 import {
   describe as describeRegistration, editForm, signatureChain, kindForm, kindsTree, metadataForm, newTypes, prefilledForm, registerForm, storeTemp, validate, valuesOf,
 } from './documents-register.mjs';
+import { signComplete, signHash } from './documents-special.mjs';
 import { formFor, hasForm, resetActions, runOn, signCredentials, signForm, signOne, signOtp, thematicFolders, lookup } from './documents-actions.mjs';
 import { actionsFor, fileOwner, historyOf, pdfFor, viewOf } from './documents-view.mjs';
 
@@ -356,8 +357,8 @@ function registerDocument(group, values, brief, type = 1, src = null, mode = nul
     creatorId: 1,
   });
   d.uploaded = files.map((f) => ({ Id: nextFileId++, Name: f.Name, Size: f.Size, Role: f.Role, IsPdf: f.IsPdf, data: f.data }));
-  d.related = (values.Related ?? []).map((r) => ({ id: r.Id, relation: src && mode === 'answer' && r.Id === src.id ? RELATION_ANSWER : 'Σχετικό' }));
-  if (src) d.log = [{ At: new Date(now).toISOString(), Action: mode === 'answer' ? `Απάντηση στο έγγραφο ${src.id}` : `Κλωνοποίηση του εγγράφου ${src.id}`, User: USERS[0].DisplayName, Group: 'Κεντρικό Πρωτόκολλο' }];
+  d.related = (values.Related ?? []).map((r) => ({ id: r.Id, relation: src && r.Id === src.id && mode !== 'clone' ? (mode === 'answer' ? RELATION_ANSWER : 'Ορθή επανάληψη του') : 'Σχετικό' }));
+  if (src) d.log = [{ At: new Date(now).toISOString(), Action: { answer: `Απάντηση στο έγγραφο ${src.id}`, clone: `Κλωνοποίηση του εγγράφου ${src.id}`, repetition: `Ορθή Επανάληψη του εγγράφου ${src.id}` }[mode], User: USERS[0].DisplayName, Group: 'Κεντρικό Πρωτόκολλο' }];
   if (src && mode === 'answer') {
     src.log = [...(src.log ?? []), { At: new Date(now).toISOString(), Action: `Απαντήθηκε με το έγγραφο ${d.id}`, User: USERS[0].DisplayName, Group: 'Κεντρικό Πρωτόκολλο' }];
   }
@@ -577,8 +578,9 @@ export function handleDocuments({ req, res, path, url, body, buf }) {
     if (!id) return { src: null };
     const d = docs.find((x) => x.id === id && x.group === group);
     if (!d) return { error: 'Το έγγραφο δεν βρέθηκε.' };
-    if (mode !== 'answer' && mode !== 'clone') return { error: 'Άγνωστη ενέργεια.' };
-    const a = actionsFor(d).find((x) => x.Code === (mode === 'answer' ? 'UiAnswer' : 'UiClone'));
+    const code = { answer: 'UiAnswer', clone: 'UiClone', repetition: 'UiRepetition' }[mode];
+    if (!code) return { error: 'Άγνωστη ενέργεια.' };
+    const a = actionsFor(d).find((x) => x.Code === code);
     if (!a?.Enabled) return { error: a?.Reason ?? 'Η ενέργεια δεν είναι διαθέσιμη.' };
     return { src: d };
   };
@@ -651,8 +653,8 @@ export function handleDocuments({ req, res, path, url, body, buf }) {
     const values = body.Values ?? {};
     const Errors = validate(r.form, values, !!body.Brief);
     if (Errors.length) return send(res, 200, { Success: true, Payload: { DocumentId: null, Errors } });
-    // An answer is always related to what it answers (relation «Απάντηση σε»).
-    if (s.src && body.Mode === 'answer' && !(values.Related ?? []).some((x) => x.Id === s.src.id)) {
+    // An answer is always related to what it answers (relation «Απάντηση σε»), a repetition to the original.
+    if (s.src && body.Mode !== 'clone' && !(values.Related ?? []).some((x) => x.Id === s.src.id)) {
       values.Related = [{ Id: s.src.id, Title: s.src.title }, ...(values.Related ?? [])];
     }
     const d = registerDocument(group, values, !!body.Brief, r.form.DocumentType, s.src, body.Mode);
@@ -663,7 +665,7 @@ export function handleDocuments({ req, res, path, url, body, buf }) {
     const ids = (url.searchParams.get('DocumentIds') ?? '').split(',').map(Number).filter(Boolean);
     const list = docs.filter((x) => ids.includes(x.id) && x.group === group);
     if (!list.length) return send(res, 200, fail('Τα έγγραφα δεν βρέθηκαν.'));
-    return send(res, 200, { Success: true, Payload: signForm(list, group) });
+    return send(res, 200, { Success: true, Payload: signForm(list, group, url.searchParams.get('Code') === 'UiApprove') });
   }
   if (path === '/services/v2/documents/sign/otp/') {
     const r = signOtp(body);
@@ -677,13 +679,25 @@ export function handleDocuments({ req, res, path, url, body, buf }) {
       const d = docs.find((x) => x.id === id && x.group === body.GroupId);
       if (!d) return { DocumentId: id, Success: false, Message: 'Το έγγραφο δεν βρέθηκε.' };
       if (bad) return { DocumentId: id, Success: false, Message: bad };
-      const a = actionsFor(d).find((x) => x.Code === 'UiSign');
+      const a = actionsFor(d).find((x) => x.Code === (body.Code || 'UiSign'));
       return { DocumentId: id, ...signOne(d, body, { reason: a?.Enabled ? null : (a?.Reason ?? 'Δεν μπορείτε να υπογράψετε.') }) };
     });
     return send(res, 200, { Success: true, Payload: { Results } });
   }
+  if (path === '/services/v2/documents/sign/hash/') {
+    const d = docs.find((x) => x.id === body.DocumentId && x.group === body.GroupId);
+    const a = d && actionsFor(d).find((x) => x.Code === (body.Code || 'UiSign'));
+    if (!a?.Enabled) return send(res, 200, fail(a?.Reason ?? 'Δεν μπορείτε να υπογράψετε.'));
+    return send(res, 200, { Success: true, Payload: signHash(body) });
+  }
+  if (path === '/services/v2/documents/sign/complete/') {
+    const r = signComplete(body);
+    if (r.error) return send(res, 200, fail(r.error));
+    const d = docs.find((x) => x.id === r.pending.DocumentId);
+    return send(res, 200, { Success: true, Payload: { Results: [{ DocumentId: d.id, ...signOne(d, { ...r.pending, Digital: true }, { reason: null }) }] } });
+  }
   const source = /^\/services\/v2\/documents\/lookup\/([\w-]+)\/$/.exec(path);
-  if (source) return send(res, 200, { Success: true, Payload: lookup(source[1], url.searchParams.get('Search')) });
+  if (source) return send(res, 200, { Success: true, Payload: lookup(source[1], url.searchParams.get('Search'), Number(url.searchParams.get('Parent')) || 0) });
   if (path === '/services/v2/documents/thematic-folders/') {
     return send(res, 200, { Success: true, Payload: thematicFolders(url.searchParams.get('Search')) });
   }

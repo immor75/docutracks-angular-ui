@@ -7,6 +7,8 @@ import { Icon } from '../ui/icon';
 export interface LookupOption {
   Id: number;
   Label: string;
+  /** Second line of a result, to tell two with the same name apart. */
+  Detail?: string | null;
 }
 
 /**
@@ -46,7 +48,7 @@ export interface LookupOption {
       @if (q().trim().length >= min()) {
         <ul class="results" [attr.aria-label]="'Αποτελέσματα για ' + q().trim()" [attr.aria-busy]="results.isLoading()">
           @for (o of results.hasValue() ? results.value() : []; track o.Id) {
-            <li><button type="button" class="opt" (click)="pick(o)">{{ o.Label }}</button></li>
+            <li><button type="button" class="opt" (click)="pick(o)">{{ o.Label }}@if (o.Detail) {<small>{{ o.Detail }}</small>}</button></li>
           } @empty {
             <li class="none" role="status">
               {{ results.isLoading() ? 'Αναζήτηση…' : results.error() ? errorMessage(results.error()) : 'Δεν βρέθηκαν αποτελέσματα.' }}
@@ -73,6 +75,7 @@ export interface LookupOption {
       color: var(--body); text-align: left; font: inherit; font-size: var(--fs-small); cursor: pointer;
     }
     .opt:hover { background: var(--hover); }
+    .opt small { display: block; color: var(--secondary); overflow-wrap: anywhere; }
     .none { padding: var(--s-1) var(--s-2); color: var(--secondary); font-size: var(--fs-small); }
   `,
 })

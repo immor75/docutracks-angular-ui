@@ -3,7 +3,7 @@
     <form class="dlg__box" novalidate autocomplete="off" (submit)="submit($event)" [attr.aria-busy]="busy() || form.isLoading()">
       <header class="dlg__head">
         <div>
-          <h2 id="sign-title">{{ f()?.Title ?? 'Υπογραφή' }}</h2>
+          <h2 id="sign-title">{{ f()?.Title ?? open()!.name }}</h2>
           <p class="dlg__sub clamp-2" [attr.title]="subject()">{{ subject() }}</p>
         </div>
         <button type="button" class="btn btn--ghost btn--icon" (click)="cancel()" [disabled]="busy()" aria-label="Κλείσιμο">
@@ -28,7 +28,7 @@
           @if (s.Classic) {
             <p class="classic"><app-icon name="external" [size]="18" /><span>{{ s.Classic }}</span></p>
           } @else {
-            @if (s.AllowWithoutDigital) {
+            @if (s.AllowWithoutDigital && s.Tokens.length) {
               <fieldset class="choice">
                 <legend class="label">Τρόπος</legend>
                 <label class="check">
@@ -37,7 +37,7 @@
                 </label>
                 <label class="check">
                   <input type="radio" name="sign-kind" [checked]="!digital()" (change)="digital.set(false)" />
-                  Υπογραφή χωρίς ψηφιακή υπογραφή
+                  {{ s.Submit === 'Έγκριση' ? 'Έγκριση' : 'Υπογραφή' }} χωρίς ψηφιακή υπογραφή
                 </label>
               </fieldset>
             }
@@ -56,13 +56,25 @@
               </div>
 
               @if (usb()) {
-                <p class="classic">
-                  <app-icon name="external" [size]="18" />
-                  <span>
-                    Η υπογραφή με USB token γίνεται μέσω του πρόσθετου του browser και, προς το παρόν,
-                    στο κλασικό UI{{ targets().length > 1 ? ', από τον κλασικό κατάλογο' : '' }}.
-                  </span>
-                </p>
+                @if (addon()) {
+                  <p class="classic">
+                    <app-icon name="info" [size]="18" />
+                    <span>Συνδέστε το token πριν συνεχίσετε. Το πιστοποιητικό και το PIN ζητούνται σε δικό του παράθυρο.</span>
+                  </p>
+                } @else {
+                  <div class="warn" role="status">
+                    <app-icon name="alert" [size]="18" />
+                    <div>
+                      Για υπογραφή με USB token χρειάζεται το πρόσθετο «Docutracks Signer» στον browser.
+                      @if (addonLink(); as href) {
+                        <a [href]="href" target="_blank" rel="noopener">Λήψη πρόσθετου</a>. Μετά την εγκατάσταση ανανεώστε τη σελίδα.
+                      } @else {
+                        Ζητήστε το από τον διαχειριστή του συστήματος.
+                      }
+                    </div>
+                  </div>
+                  <button type="button" class="btn" (click)="checkAddon()">Έλεγχος ξανά</button>
+                }
               } @else if (token()?.IsRemote) {
                 <div class="field" data-field="username">
                   <label class="label" for="sign-user">Όνομα χρήστη υπογραφής</label>
@@ -122,38 +134,37 @@
               }
             }
 
-            @if (!usb()) {
-              @if (s.AppendSignature) {
-                <label class="check">
-                  <input type="checkbox" [checked]="append()" (change)="append.set($any($event.target).checked)" />
-                  Προσθήκη στις υπάρχουσες υπογραφές
-                </label>
-              }
-              @if (s.SignAsFinalSigner) {
-                <label class="check">
-                  <input type="checkbox" [checked]="finalSigner()" (change)="finalSigner.set($any($event.target).checked)" />
-                  Ως τελικός υπογράφων (όχι «Ακριβές αντίγραφο»)
-                </label>
-              }
-              @if (s.UseUserImage) {
-                <label class="check">
-                  <input type="checkbox" [checked]="userImage()" (change)="userImage.set($any($event.target).checked)" />
-                  Με την εικόνα της υπογραφής μου
-                </label>
-              }
-              <div class="field">
-                <label class="label" for="sign-comment">Σχόλιο</label>
-                <textarea
-                  id="sign-comment"
-                  class="input area"
-                  [attr.maxlength]="s.CommentMaxLength"
-                  [value]="comment()"
-                  (input)="comment.set($any($event.target).value)"
-                ></textarea>
-              </div>
+            @if (s.AppendSignature) {
+              <label class="check">
+                <input type="checkbox" [checked]="append()" (change)="append.set($any($event.target).checked)" />
+                Προσθήκη στις υπάρχουσες υπογραφές
+              </label>
             }
+            @if (s.SignAsFinalSigner) {
+              <label class="check">
+                <input type="checkbox" [checked]="finalSigner()" (change)="finalSigner.set($any($event.target).checked)" />
+                Ως τελικός υπογράφων (όχι «Ακριβές αντίγραφο»)
+              </label>
+            }
+            @if (s.UseUserImage) {
+              <label class="check">
+                <input type="checkbox" [checked]="userImage()" (change)="userImage.set($any($event.target).checked)" />
+                Με την εικόνα της υπογραφής μου
+              </label>
+            }
+            <div class="field">
+              <label class="label" for="sign-comment">Σχόλιο</label>
+              <textarea
+                id="sign-comment"
+                class="input area"
+                [attr.maxlength]="s.CommentMaxLength"
+                [value]="comment()"
+                (input)="comment.set($any($event.target).value)"
+              ></textarea>
+            </div>
           }
 
+          <p class="step" role="status">{{ step() }}</p>
           @if (failures().length) {
             <div class="err" role="alert">
               <app-icon name="alert" [size]="18" />
@@ -176,16 +187,16 @@
 
       <footer class="dlg__foot">
         <button type="button" class="btn" (click)="cancel()" [disabled]="busy()">Ακύρωση</button>
-        @if (f()?.Classic || usb()) {
+        @if (f()?.Classic) {
           @if (classicHref(); as href) {
             <a class="btn btn--primary" [href]="href"><app-icon name="external" [size]="18" /> Άνοιγμα στο κλασικό UI</a>
           }
         } @else {
-          <button type="submit" class="btn btn--primary" [disabled]="busy() || !f()">
+          <button type="submit" class="btn btn--primary" [disabled]="busy() || !f() || (usb() && !addon())">
             @if (busy()) {
               <span class="spinner" aria-hidden="true"></span>
             }
-            {{ targets().length > 1 ? 'Υπογραφή ' + targets().length + ' εγγράφων' : 'Υπογραφή' }}
+            {{ targets().length > 1 ? 'Υπογραφή ' + targets().length + ' εγγράφων' : (f()?.Submit ?? open()!.name) }}
           </button>
         }
       </footer>

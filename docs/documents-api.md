@@ -259,21 +259,28 @@
 | `Kind` | Πεδία | Τιμή στο `POST action` |
 | --- | --- | --- |
 | `comment` | `MaxLength`, `Value` | κείμενο |
-| `select` | `Options[{ Id, Label, Disabled, Reason }]`, `Value` | `Id` ή `null` |
+| `select` | `Options[{ Id, Label, Disabled, Reason }]`, `Value`· με `Source` και `DependsOn` οι επιλογές έρχονται από το `GET lookup/{Source}?Parent=` | `Id` ή `null` |
 | `checkbox` | `Value` | `true`/`false` |
-| `people` | `Pick` (`users`/`groups`), `Multi`, `Tree` (σχήμα `get-organization-tree`), `PerItem { EnergeiaTypes, DefaultEnergeiaType, Urgent }`, `Value` | `[{ UserId, GroupId }]` ή `[{ GroupId, EnergeiaTypeId, Urgent }]` |
+| `people` | `Pick` (`users`/`groups`), `Multi`, `Tree` (σχήμα `get-organization-tree`), `PerItem { EnergeiaTypes, DefaultEnergeiaType, Urgent }`, `Locked`, `Disabled`, `AllowedGroups`, `PerGroup`, `Value` | `[{ UserId, GroupId }]` ή `[{ GroupId, EnergeiaTypeId, Urgent }]` |
 | `text` | `MaxLength`, `Value` | κείμενο μιας γραμμής |
 | `date` | `NotFuture`, `NotPast`, `Value` | `YYYY-MM-DD` |
 | `radio` | `Options[{ Id, Label }]`, `Value` | `Id` |
 | `files` | `Multi`, `Accept`, `AcceptIf { Key, Value, Accept, Message }`, `MaxSizeMb`, `Value` | τα αρχεία του `POST files` |
 | `search` | `Source`, `Value` | `Id` από το `GET lookup/{Source}` |
 | `info` | `Items[{ Label, Value }]` | μόνο για ανάγνωση |
-| `warning` | το `Label` είναι το κείμενο | δεν στέλνεται |
+| `warning` | το `Label` είναι το κείμενο· `Tone` (`info`, `error`, αλλιώς προειδοποίηση), `Lines` | δεν στέλνεται |
+| `hidden` | `Value` | γυρίζει όπως ήρθε (πότε διαβάστηκε η κλασική σελίδα, για να φανούν αλλαγές που έγιναν στο μεταξύ) |
+| `chain` | `From { Finals, Extra, CoAuthors, Ratifiers }`: τα πεδία από τα οποία υπολογίζεται | δεν στέλνεται· δείχνει το `POST signature-chain` |
+| `mailRecipients` | `Recipients[{ Id, Name, Email, Emails, Sent, CanResend, Note }]`, `AllowNew`, `Source`, `Files` | `[{ Id, Email, Resend, Files }]`· `Files: null` = όλα |
+| `relatedFiles` | `Documents[{ Id, Title, Relation, Disabled, Files }]`, `BaseSize`, `MaxSizeMb` | `[{ Id, Files }]` |
+| `preview` | `Sections[{ Title, Items, Head, Rows, Lines, Code }]`: τι θα σταλεί στο άλλο σύστημα | δεν στέλνεται |
+| `folderTree` | `Folders[{ Id, Name, Children }]`· `Id: null` = επικεφαλίδα | `[id]` |
 | `thematicFolders` | `AllowNew`, `Value[{ Id, Name, Path }]` | `[{ Id, Name }]`· `Id: null` = νέος φάκελος |
 
 Όλα έχουν `Key`, `Label`, `Required`, `RequiredMessage`, `Hint` και `ShowIf[{ Key, Value }]`: το πεδίο φαίνεται, ελέγχεται και στέλνεται μόνο όταν όλα τα πεδία που αναφέρει έχουν αυτές τις τιμές.
 
-- `Classic`: η ενέργεια χρειάζεται κάτι που δεν γίνεται ακόμη εδώ (ανέβασμα εσωτερικών συνημμένων στην επιστροφή σχεδίου, e-mail σε εξωτερικούς αποδέκτες στην αποστολή). Ο client δείχνει το κείμενο και σύνδεσμο στο κλασικό UI.
+- `Classic`: η ενέργεια χρειάζεται κάτι που δεν γίνεται εδώ. Ο client δείχνει το κείμενο και σύνδεσμο στο κλασικό UI.
+- `Submit` κενό: δεν υπάρχει τίποτα να εκτελεστεί, η φόρμα εξηγεί μόνο το γιατί (π.χ. λείπουν στοιχεία για το ΚΗΜΔΗΣ).
 - Το `Tree` είναι το κομμάτι του οργανογράμματος που επιτρέπεται: π.χ. στη Χρέωση (`ChargeToCurrentOrgGroup`) η τρέχουσα υπηρεσία και οι υφιστάμενες πρώτου επιπέδου (`UsersForGroupTreeSelectU ... showOnlyFirstLevel`), στη Γνωστοποίηση όλο το οργανόγραμμα (`FullGroupsUsersTreeSelectU`), στην Αποστολή σε τμήμα μόνο τα τμήματα (`FullGroupsOnlyTmimata`).
 
 Ανά ενέργεια (όσα υλοποιεί το mock):
@@ -294,6 +301,23 @@
 | `UiSitePublish`, `UiSendForSitePublish`, `UiSendForOrgDefinition`, `UiPublishToPublicBenefit` | επιβεβαίωση· η δημοσίευση στην ιστοσελίδα έχει τα πεδία του φορέα (π.χ. `Island`, `AnnouncementType`) | |
 
 Στο νέο UI γίνονται όσοι κωδικοί είναι στο `IN_APP` (`doc-action-runner.ts`). Οι υπόλοιποι ανοίγουν το κλασικό UI.
+
+#### Ενέργειες με δική τους οθόνη
+
+| Ενέργεια | Τι κάνει το νέο UI |
+| --- | --- |
+| Αποστολή με e-mail σε εξωτερικούς | μέσα στην «Αποστολή» (`mailRecipients`): διεύθυνση, νέα αποστολή όπου επιτρέπεται, αρχεία ανά αποδέκτη, σχετικά έγγραφα (`relatedFiles`) με έλεγχο συνολικού μεγέθους |
+| Επιστροφή σχεδίου | ανέβασμα εσωτερικών συνημμένων (`files`) |
+| Επεξεργασία υπογραφών | τελικοί υπογράφοντες, συντάκτες και επιπλέον υπογραφές· όσοι έχουν υπογράψει είναι κλειδωμένοι (`Locked`) και η σειρά φαίνεται πριν την αποθήκευση (`chain`) |
+| Ορθή Επανάληψη | η σελίδα «Νέο έγγραφο» με `Mode=repetition`. Το αρχικό έγγραφο μένει στα σχετικά ως ορθή επανάληψη, ακόμη κι αν αφαιρεθεί |
+| Έγκριση με υπογραφή | ο διάλογος υπογραφής με `Code=UiApprove` |
+| Χρέωση σε τμήματα | χρήστες από πολλές υπηρεσίες (`PerGroup`: το ίδιο πρόσωπο σε άλλη υπηρεσία είναι άλλη επιλογή) |
+| ΚΗΜΔΗΣ μέσω API | προεπισκόπηση των στοιχείων (`preview`) ή τι λείπει |
+| Υπόθεση ή προσωπικός φάκελος από έγγραφο | επιλογή φακέλων (`folderTree`), νέα υπόθεση με είδος, υπηρεσία και υπεύθυνο (`folder-*`) |
+| Μετατροπή εξερχομένου σε εισερχόμενο | υπηρεσία, αποστολέας από τις επαφές, ημερομηνίες |
+| Υπογραφή με USB token | βλ. `POST sign/hash` |
+
+Το mock είναι στο `mock/documents-special.mjs`.
 
 Οι τύποι ενέργειας (`EnergeiaTypes`) του mock είναι ενδεικτικοί· ο server στέλνει τον πίνακα της ΒΔ.
 
@@ -325,7 +349,7 @@
 
 ### `GET lookup/{source}?GroupId=&Search=`
 
-Αναζήτηση για τα πεδία `search`, από 2 χαρακτήρες: `[{ Id, Label, Sets }]`. Το `Sets` προτείνει τιμές σε άλλα πεδία της φόρμας (π.χ. εκτιμώμενη ημερομηνία από τη διαδικασία). Πηγή σήμερα: `politis-procedures`.
+Αναζήτηση για τα πεδία `search`, από 2 χαρακτήρες: `[{ Id, Label, Sets }]`. Το `Sets` προτείνει τιμές σε άλλα πεδία της φόρμας (π.χ. εκτιμώμενη ημερομηνία από τη διαδικασία). Πηγές: `politis-procedures`, `contacts` (με τις διευθύνσεις στο `Emails`) και, με `Parent`, `folder-document-kinds`, `folder-groups` (ανά είδος υπόθεσης), `folder-users` (ανά υπηρεσία).
 
 ### `GET thematic-folders?GroupId=&Search=`
 
@@ -396,7 +420,18 @@
 - Για κάθε έγγραφο ό,τι κάνει το `/sign/remote/document` (`RemoteDocumentSignatureRequest`: `IsRemote`, `UserTokenId`, `SignApi*`, `Otp`, `NonDigitalSignature` = `!Digital`, `AppendSignature`, `SignAsFinalSigner`, `UseUserImageOnSign`), και για πολλά με ένα OTP, όπως το `MassAction/MassDigitalRemoteSign`.
 - Απάντηση όπως το `POST action`: `Results[{ DocumentId, Success, Message }]`. Λάθος OTP: όλα αποτυγχάνουν με το ίδιο μήνυμα· ο client σβήνει το OTP και ζητά νέο.
 - Κωδικός και OTP δεν αποθηκεύονται πουθενά στον client· ζουν μόνο στον διάλογο.
-- **Εκτός:** USB token (`/pre-sign/token/document` + υπογραφή του hash από το πρόσθετο του browser + `/sign/token/document`) και επιλογή θέσης υπογραφής στο PDF. Ανοίγουν στο κλασικό UI. Θέλει έλεγχο αν το πρόσθετο δέχεται αιτήματα από το `/apps-next/`.
+- **Εκτός:** επιλογή θέσης υπογραφής στο PDF (μπαίνει η προεπιλεγμένη) και «Εισαγωγή ονόματος από το token».
+- `GET sign-data` και `POST sign` δέχονται `Code`: `UiSign` (προεπιλογή) ή `UiApprove`.
+
+### `POST sign/hash`, `POST sign/complete`
+
+Υπογραφή με USB token, ένα έγγραφο τη φορά, με το πρόσθετο «Docutracks Signer» (`usb-signer.ts`):
+
+1. `POST sign/hash` `{ GroupId, DocumentId, Code, Comment, AppendSignature, SignAsFinalSigner, UseUserImage, HostVersion, Certificate }` → `{ Ticket, Hash, Certificate }`. Στον Firefox ο client ζητά πρώτα το πιστοποιητικό από το πρόσθετο.
+2. Το πρόσθετο ζητά το PIN και υπογράφει το `Hash` (event `signFileHash`, απάντηση `signFileHashResDone` ή `signFileHashCancel`). Το PIN δεν φτάνει στη σελίδα.
+3. `POST sign/complete` `{ GroupId, Ticket, Signature }` → όπως το `POST action`. Το `Ticket` ισχύει 15 λεπτά και μόνο για τον ίδιο χρήστη.
+
+Χωρίς πρόσθετο, ο διάλογος δείχνει τον σύνδεσμο εγκατάστασης από το `Usb` του `sign-data`.
 
 ## Φάση 8: νέο έγγραφο
 
@@ -501,7 +536,7 @@
 
 **Εξερχόμενο** (`NewType=7`) και **Υποστηρικτικά** (`NewType=5`): τα ίδια endpoints. Το Εξερχόμενο έχει τα πεδία του Σχεδίου, χωρίς τη σειρά υπογραφών και τον εγκρίνοντα (τη ροή υπογραφών την έχουν μόνο τα σχέδια), και επιπλέον το «Εκ μέρους» (`OnBehalfOf`). Επιτρέπει σύντομη καταχώριση (`BriefOutgoingDocumentFields`) και παλαιότερο έγγραφο. Τα Υποστηρικτικά δεν έχουν «Από Πρότυπο», «Οίκοθεν», «Εκ μέρους» ούτε εκδούσα μονάδα, και το κυρίως έγγραφο δεν είναι υποχρεωτικό. Με `ForceSignedOutgoing` το Εξερχόμενο υπογράφεται πριν την πρωτοκόλληση (`UiViewUnsavedDoc`)· αυτή η ροή μένει στο κλασικό UI.
 
-**Απάντηση** (UiAnswer) και **Κλωνοποίηση** (UiClone): νέο έγγραφο από υπάρχον. Τα `new-types`, `register-form` και `register` δέχονται `From` (το έγγραφο) και `Mode` (`answer` | `clone`). Ο server ελέγχει ότι η ενέργεια επιτρέπεται για το έγγραφο.
+**Απάντηση** (UiAnswer) και **Κλωνοποίηση** (UiClone): νέο έγγραφο από υπάρχον. Τα `new-types`, `register-form` και `register` δέχονται `From` (το έγγραφο) και `Mode` (`answer` | `clone` | `repetition`). Ο server ελέγχει ότι η ενέργεια επιτρέπεται για το έγγραφο.
 
 - `GET new-types?GroupId=&From=&Mode=`: οι τύποι που επιτρέπονται, και `Source` `{ Id, Title, ProtocolText }`. Για απάντηση: όλοι εκτός από Εισερχόμενο (`UiNew/UiAnswer.cshtml`: όχι FEA, DECISION, INCOMING· Εξερχόμενο μόνο με `OUTGOINGREGISTRAR_ROLE`). Για κλωνοποίηση: ο τύπος του εγγράφου· ένα εξερχόμενο που δεν είναι πρωτότυπο γίνεται Εξερχόμενο ή Σχέδιο (`UiClone.cshtml`). Όταν επιτρέπεται ένας μόνο τύπος, το UI δεν ρωτά.
 - `GET register-form?…&From=&Mode=`: η φόρμα του τύπου με τις τιμές στα `Value` των πεδίων, και `Source`, `Mode`, `Notice` (κείμενο πάνω από τη φόρμα). Η απάντηση συμπληρώνει τα Σχετικά έγγραφα με το εισερχόμενο, τον αποδέκτη από τον αποστολέα του (`AutoCompleteRelatedAnswerSender`) και τις κατηγορίες. Η κλωνοποίηση αντιγράφει τα στοιχεία εκτός από αρχεία, σχετικά έγγραφα, πρωτόκολλο και υπογραφές (`DocumentClone.CloneDocument`, `ClearSignatures` όταν το `CloneAllDocumentTypes` είναι ανενεργό).
@@ -512,4 +547,4 @@
 - `GET {id}/edit-form?GroupId=`: η φόρμα του τύπου του εγγράφου με τις τρέχουσες τιμές, `DocumentId`, χωρίς σύντομη καταχώριση. Τα αρχεία που έχει ήδη το έγγραφο έρχονται ως `{ "FileId", "Name", "Size", "IsPdf" }` (το `UploadedFile` έχει πλέον `TempId` ή `FileId`). Μετά την πρωτοκόλληση η επεξεργασία είναι περιορισμένη (`CondIsLimitedEdit`, `CondIsNonOwningLimitedEdit`, `CondIsLimitedAdminEdit`): τα πεδία που δεν αλλάζουν έχουν `ReadOnly: true` (κυρίως έγγραφο, είδος, αποστολέας και στοιχεία αποστολέα, σχετικά έγγραφα με `AllowRelatedDocumentEdit` ανενεργό, βιβλίο και ανεξάρτητη αρίθμηση), και το `Notice` το εξηγεί. Το UI τα δείχνει ως κείμενο.
 - `POST {id}/edit` `{ "GroupId": 2, "Values": { … } }`: στέλνονται όλα τα επεξεργάσιμα πεδία· ένα πεδίο που άδειασε στέλνεται `null` και ο server το καθαρίζει. Τα `ReadOnly` αγνοούνται ακόμη κι αν σταλούν. Ένα αρχείο με `FileId` κρατιέται, ένα με `TempId` προστίθεται, και ένα που λείπει από τη λίστα αφαιρείται. Απάντηση: `RegisterPayload`, με `DocumentId` στην επιτυχία ή `Errors` ανά πεδίο. Ο server γράφει «Επεξεργασία» στο ιστορικό.
 
-Στο UI: `/documents/{id}/edit?back=` και `/documents/new?from={id}&mode=answer|clone&back=`, από τις ενέργειες της προβολής. Το href τους μένει το κλασικό, για μεσαίο κλικ.
+Στο UI: `/documents/{id}/edit?back=` και `/documents/new?from={id}&mode=answer|clone|repetition&back=`, από τις ενέργειες της προβολής. Το href τους μένει το κλασικό, για μεσαίο κλικ.

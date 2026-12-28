@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { DocumentsApi } from '../../../core/documents-api';
-import { ActionResult, ActionValue, RunActionPayload } from '../../../core/documents-models';
+import { ActionResult, ActionValue, NewFromMode, RunActionPayload } from '../../../core/documents-models';
 import { errorMessage } from '../../../core/http';
 import { openDocumentId } from '../../../core/paths';
 import { Session } from '../../../core/session';
@@ -32,18 +32,24 @@ export const IN_APP = new Set([
   'UiDiavgeiaPublish', 'UiDiavgeiaEdit', 'UiKimdisPublish', 'UiNationalPrintHousePublish',
   // integrations of some organisations: politis.gov.gr, their site, Κοινωφελείς
   'UiPolitisUpdate', 'UiSitePublish', 'UiSendForSitePublish', 'UiSendForOrgDefinition', 'UiPublishToPublicBenefit',
+  // signers of a draft, charge across departments, ΚΗΜΔΗΣ through its API, cases and personal folders
+  'UiEditSignatures', 'UiAssignToDifferentDepartments', 'UiKimdisApiPublish',
+  'ProtocolApp_FoldersModule_UiCreateFolder', 'ProtocolApp_PersonalFoldersModule_UiAddDocumentToPersonalFolder',
   // phase 7: signing has its own dialog
-  'UiSign',
+  'UiSign', 'UiApprove',
 ]);
 
 /**
- * Actions that open a page of this UI (phase 8γ): «Επεξεργασία» the edit form, «Απάντηση» and
- * «Κλωνοποίηση» a new document prefilled from this one. Not mass actions.
+ * Actions that open a page of this UI (phase 8γ): «Επεξεργασία» the edit form, «Απάντηση»,
+ * «Κλωνοποίηση» and «Ορθή Επανάληψη» a new document prefilled from this one. Not mass actions.
  */
-export const PAGE_ACTIONS = new Set(['UiEdit', 'UiAnswer', 'UiClone']);
+export const PAGE_ACTIONS = new Set(['UiEdit', 'UiAnswer', 'UiClone', 'UiRepetition']);
 
-/** Signing: its own dialog and `POST sign`, not the generic action form. */
-export const SIGN = 'UiSign';
+/** How the page of a new document names the action it came from. */
+export const NEW_FROM: Record<string, NewFromMode> = { UiAnswer: 'answer', UiClone: 'clone', UiRepetition: 'repetition' };
+
+/** Signing, and approval with a signature: their own dialog and `POST sign`, not the generic action form. */
+export const SIGNING = new Set(['UiSign', 'UiApprove']);
 
 export interface DocTarget {
   id: number;

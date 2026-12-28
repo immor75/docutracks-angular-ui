@@ -59,7 +59,7 @@ const action = async (name) => {
   if (await inline.count()) await inline.first().click();
   else {
     await bar.getByRole('button', { name: 'Περισσότερα' }).click();
-    await bar.getByRole('menuitem', { name: new RegExp('^' + name) }).click();
+    await bar.getByRole('menuitem', { name: new RegExp('^' + name) }).first().click();
   }
   await dlg().waitFor();
   await dlg().locator('form[aria-busy=false]').waitFor(); // the form of the action has loaded

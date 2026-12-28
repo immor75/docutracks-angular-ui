@@ -3,6 +3,9 @@
 // appear follows the view of each action (UiActions/UiViewDoc/{Code}.cshtml).
 
 import { tempFile } from './documents-register.mjs';
+import {
+  checkDepartments, departmentsForm, folderForm, kimdisForm, mailFields, personalForm, saveSigners, sendMail, signersForm, specialLookup,
+} from './documents-special.mjs';
 import { ORG, USERS, mockNow } from './lib.mjs';
 
 const ME = USERS[0];
@@ -53,7 +56,9 @@ const inDays = (n) => {
   t.setDate(t.getDate() + n);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 };
-export function lookup(source, search) {
+export function lookup(source, search, parent) {
+  const special = specialLookup(source, search, parent);
+  if (special) return special;
   const q = fold(search).trim();
   if (source !== 'politis-procedures' || q.length < 2) return [];
   return PROCEDURES.filter(([, t]) => fold(t).includes(q)).map(([Id, Label, days]) => ({ Id, Label, Sets: days ? { EstimatedCompletion: inDays(days) } : null }));
@@ -136,8 +141,11 @@ const FORMS = {
               Value: 0,
             },
             comment(),
+            {
+              Kind: 'files', Key: 'InternalFiles', Label: 'Συνημμένα Εσωτερικής Χρήσης', Multi: true, MaxSizeMb: 50,
+              Hint: 'Τα βλέπουν μόνο όσοι χειρίζονται το σχέδιο. Προστίθενται σε όσα υπάρχουν ήδη.',
+            },
           ],
-          Classic: d.id % 5 === 0 ? 'Για να επισυνάψετε εσωτερικά συνημμένα στην επιστροφή χρειάζεται το κλασικό UI.' : null,
         }
       : {
           Title: 'Επιστροφή στον αποστολέα',
@@ -318,7 +326,12 @@ const FORMS = {
       ...(d.type === 3 ? [{ Kind: 'checkbox', Key: 'ExternallySigned', Label: 'Έχει ολοκληρωθεί η διαδικασία συλλογής εξωτερικών υπογραφών', Value: false }] : []),
     ],
   }),
-  UiInvertDocument: () => ({
+  UiInvertDocument: (d) => d.type === 2 ? {
+    Title: 'Αντιστροφή τύπου εγγράφου',
+    Warnings: ['Το έγγραφο που επιλέξατε είναι εξερχόμενο. Είστε σίγουρος ότι θέλετε να μετατραπεί σε εισερχόμενο;'],
+    Submit: 'Αντιστροφή τύπου εγγράφου',
+    Fields: [{ Kind: 'search', Source: 'contacts', Key: 'Sender', Label: 'Αποστολέας', Required: true, RequiredMessage: 'Επιλέξτε αποστολέα.' }],
+  } : ({
     Title: 'Αντιστροφή τύπου εγγράφου',
     Warnings: ['Το έγγραφο που επιλέξατε είναι εισερχόμενο. Είστε σίγουρος ότι θέλετε να μετατραπεί σε εξερχόμενο;'],
     Submit: 'Αντιστροφή τύπου εγγράφου',
@@ -391,6 +404,11 @@ const FORMS = {
     Submit: 'Αποστολή',
     Fields: [],
   }),
+  UiEditSignatures: (d) => signersForm(d),
+  UiAssignToDifferentDepartments: (d) => departmentsForm(d, comment()),
+  UiKimdisApiPublish: (d) => kimdisForm(d),
+  ProtocolApp_FoldersModule_UiCreateFolder: (d) => folderForm(d),
+  ProtocolApp_PersonalFoldersModule_UiAddDocumentToPersonalFolder: () => personalForm(),
   UiPublishToPublicBenefit: () => ({
     Title: 'Δημοσίευση στις Κοινωφελείς',
     Message: 'Το έγγραφο θα δημοσιευτεί στις Κοινωφελείς.',
@@ -484,22 +502,20 @@ function publicationForm(Title, code, now, strict = false) {
 }
 
 function sendForm(d, title, tree) {
+  // Outgoing documents with external recipients also go by e-mail.
+  const mail = d.type === 2 && d.recipients && /@|Α\.Ε\.|ΕΦΚΑ/.test(d.recipients) && d.id % 3 === 0 ? mailFields(d) : [];
   return {
     Title: title,
     Submit: 'Αποστολή',
     Fields: [
       {
-        Kind: 'people', Key: 'Groups', Label: 'Αναζήτηση Εσωτερικού Αποδέκτη', Pick: 'groups', Multi: true, Required: true,
+        Kind: 'people', Key: 'Groups', Label: 'Αναζήτηση Εσωτερικού Αποδέκτη', Pick: 'groups', Multi: true, Required: !mail.length,
         RequiredMessage: 'Παρακαλώ επιλέξτε τουλάχιστον έναν αποδέκτη.', Tree: tree,
         PerItem: { EnergeiaTypes: ENERGEIA, DefaultEnergeiaType: 1, Urgent: true },
       },
+      ...mail,
       comment(),
     ],
-    // Outgoing documents with external recipients also go by e-mail (CustomEmail, related
-    // documents): that part stays in the classic UI for now.
-    Classic: d.type === 2 && d.recipients && /@|Α\.Ε\.|ΕΦΚΑ/.test(d.recipients) && d.id % 3 === 0
-      ? 'Το έγγραφο έχει εξωτερικούς αποδέκτες με e-mail· η αποστολή τους γίνεται ακόμη στο κλασικό UI.'
-      : null,
   };
 }
 
@@ -525,7 +541,7 @@ function validate(form, values) {
     if (f.Kind === 'comment' && typeof v === 'string' && v.length > f.MaxLength) return `Το σχόλιο ξεπερνά τους ${f.MaxLength} χαρακτήρες.`;
     if (f.Kind === 'date' && f.NotFuture && v > new Date().toISOString().slice(0, 10)) return 'Η ημερομηνία δεν μπορεί να είναι μελλοντική.';
     if (f.Kind === 'files' && (v ?? []).some((x) => x.TempId && !tempFile(x.TempId))) return 'Το αρχείο δεν βρέθηκε. Ανεβάστε το ξανά.';
-    if ((f.Kind === 'select' || f.Kind === 'radio') && !empty && !f.Options.some((o) => o.Id === v && !o.Disabled)) return `Μη έγκυρη επιλογή στο «${f.Label}».`;
+    if ((f.Kind === 'select' || f.Kind === 'radio') && !f.Source && !empty && !f.Options.some((o) => o.Id === v && !o.Disabled)) return `Μη έγκυρη επιλογή στο «${f.Label}».`;
   }
   return null;
 }
@@ -572,7 +588,7 @@ export function runOn(code, d, group, values, { reason, remove }) {
     case 'UiReturn':
       d.state = d.type === 3 ? 'draft' : 'returned';
       log(d, d.type === 3 ? 'Επιστροφή σχεδίου' : 'Επιστροφή', {
-        Comment: note,
+        Comment: [note, ...(values.InternalFiles ?? []).map((f) => f.Name)].filter(Boolean).join(' · ') || null,
         Target: d.type === 3 ? form.Fields[0].Options.find((o) => o.Id === values.SignatureId)?.Label : d.sender,
       });
       break;
@@ -603,9 +619,12 @@ export function runOn(code, d, group, values, { reason, remove }) {
     case 'UiSendToFirstLevelChild': {
       const kinds = Object.fromEntries(ENERGEIA.map((e) => [e.Id, e.Label]));
       const targets = (values.Groups ?? []).map((p) => `${groupName(p.GroupId)} (${kinds[p.EnergeiaTypeId] ?? kinds[1]}${p.Urgent ? ', επείγον' : ''})`);
+      const mail = form.Fields.some((f) => f.Kind === 'mailRecipients') ? sendMail(d, values) : null;
+      if (mail?.error) return { Success: false, Message: mail.error };
+      if (mail) targets.push(...mail.targets);
       d.state = 'sent';
       if (values.Groups?.some((p) => p.Urgent)) d.urgent = true;
-      log(d, form.Title, { Target: targets.join(', '), Comment: note });
+      log(d, form.Title, { Target: targets.join(', '), Comment: [note, mail?.note].filter(Boolean).join(' ') || null });
       break;
     }
     case 'UiSendToSign':
@@ -680,8 +699,43 @@ export function runOn(code, d, group, values, { reason, remove }) {
       log(d, form.Title, { Comment: note });
       break;
     case 'UiInvertDocument':
+      if (d.type === 2) {
+        d.type = 1;
+        d.sender = values.Sender.Label;
+        log(d, form.Title, { Target: d.sender });
+        break;
+      }
       d.type = 2;
       log(d, form.Title, { Target: groups('CreatedForGroup').join(', ') });
+      break;
+    case 'UiEditSignatures': {
+      const refused = saveSigners(d, values);
+      if (refused) return { Success: false, Message: refused };
+      log(d, form.Title, { Target: groups('FinalSigners').join(', ') });
+      break;
+    }
+    case 'UiAssignToDifferentDepartments': {
+      const refused = checkDepartments(values);
+      if (refused) return { Success: false, Message: refused };
+      const at = (k) => (values[k] ?? []).map((p) => `${userName(p.UserId)} (${groupName(p.GroupId)})`);
+      d.state = 'charged';
+      d.assignees = [...at('Assignees'), ...at('ExtraAssignees')].join(', ');
+      if (values.Urgent) d.urgent = true;
+      log(d, form.Title, { Target: d.assignees, Comment: note });
+      break;
+    }
+    case 'UiKimdisApiPublish':
+      if (!form.Submit) return { Success: false, Message: 'Το έγγραφο δεν μπορεί να σταλεί στο ΚΗΜΔΗΣ.' };
+      d.kimdisSent = true;
+      log(d, form.Title);
+      break;
+    case 'ProtocolApp_FoldersModule_UiCreateFolder':
+      log(d, 'Δημιουργία Υπόθεσης', { Target: values.FolderName, Comment: groupName(values.Owner) + (values.Assignee ? `, ${userName(values.Assignee)}` : '') });
+      break;
+    case 'ProtocolApp_PersonalFoldersModule_UiAddDocumentToPersonalFolder':
+      // «Διαγωνισμοί» is shared without the right to add.
+      if (values.Folders.includes(64)) return { Success: false, Message: 'Το έγγραφο δεν προστέθηκε στον φάκελο. Πιθανόν δεν έχετε δικαίωμα ή υπάρχει ήδη εκεί.' };
+      log(d, form.Title, { Target: `${values.Folders.length} φάκελοι` });
       break;
     case 'UiAddDoc':
       log(d, form.Title, { Comment: values.File[0].Name });
@@ -722,16 +776,19 @@ const TOKENS = [
 /** The OTP the mock "sends"; any other is rejected as the provider does. */
 export const MOCK_OTP = '123456';
 
-export function signForm(list, group) {
+export function signForm(list, group, approve = false) {
   const drafts = list.every((d) => d.type === 3);
   const verification = list.every((d) => d.type === 1 || d.type === 2);
   return {
-    Title: 'Υπογραφή',
+    Title: approve ? 'Έγκριση' : 'Υπογραφή',
+    Submit: approve ? 'Έγκριση' : 'Υπογραφή',
+    Usb: { Chrome: 'https://example.org/signer-chrome', Firefox: 'https://example.org/signer-firefox', FirefoxMac: null },
     Signer: { Name: ME.DisplayName, Group: groupName(group === 2 ? 1 : group) },
-    Tokens: TOKENS,
+    // With a USB token one document at a time.
+    Tokens: TOKENS.filter((t) => t.IsRemote || list.length === 1),
     DefaultTokenId: 10,
     AllowWithoutDigital: drafts,
-    AppendSignature: verification ? { Default: true } : null,
+    AppendSignature: verification || approve ? { Default: true } : null,
     SignAsFinalSigner: null,
     UseUserImage: verification ? { Default: false } : null,
     CommentMaxLength: MAX,
@@ -753,6 +810,11 @@ export function signOne(d, body, { reason }) {
   if (reason) return { Success: false, Message: reason };
   if (!body.Digital && d.type !== 3) return { Success: false, Message: 'Χωρίς ψηφιακή υπογραφή υπογράφονται μόνο σχέδια.' };
   d.signed = body.Digital || d.signed;
+  if (body.Code === 'UiApprove') {
+    d.approved = true;
+    log(d, body.Digital ? 'Έγκριση με ψηφιακή υπογραφή' : 'Έγκριση', { Comment: body.Comment || null });
+    return { Success: true };
+  }
   d.state = 'finalsigned';
   d.nextToSign = null;
   log(d, body.Digital ? 'Ψηφιακή υπογραφή' : 'Υπογραφή', { Comment: body.Comment || null });

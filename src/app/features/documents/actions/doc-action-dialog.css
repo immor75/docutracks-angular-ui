@@ -4,6 +4,7 @@
   padding: 0; border: 0; border-radius: var(--r-lg);
   background: var(--white); color: var(--body); box-shadow: var(--shadow-2);
 }
+.dlg--wide { width: min(760px, calc(100vw - 2 * var(--s-4))); }
 .dlg::backdrop { background: rgba(0, 0, 0, 0.32); }
 .dlg[open] { animation: pop 0.14s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.99); } }
@@ -33,7 +34,8 @@
 .count { justify-self: end; color: var(--secondary); font-size: var(--fs-tiny); }
 .count.over { color: var(--notice-dark); }
 
-
+.warn > div { min-width: 0; }
+.warn ul { margin: var(--s-1) 0 0; padding-left: var(--s-4); }
 
 .btn--danger { background: var(--notice-dark); border-color: var(--notice-dark); color: var(--white); }
 .btn--danger:hover { background: #a82916; border-color: #a82916; }
@@ -64,6 +66,8 @@
 }
 .warn { background: var(--notice-bg); color: var(--notice-dark); }
 .classic { background: var(--accent-tint); color: var(--accent-darker); }
+.warn--info { background: var(--accent-tint); color: var(--accent-darker); }
+.warn--error { font-weight: 500; }
 .err ul { margin: var(--s-1) 0 0; padding-left: var(--s-4); }
 .err p { margin: 0; }
 
@@ -92,3 +96,5 @@
 .otp__msg:empty { display: none; }
 .otp__msg--err { color: var(--notice-dark); }
 .otp__input { max-width: 12ch; letter-spacing: 0.2em; font-variant-numeric: tabular-nums; }
+.step { margin: 0; font-size: var(--fs-small); color: var(--accent-darker); }
+.step:empty { display: none; }

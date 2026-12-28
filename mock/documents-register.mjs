@@ -27,7 +27,7 @@ export function newTypes(group, src = null, mode = null) {
   // Group 7 (plain employee) is neither an incoming nor an outgoing registrar.
   const allowed = group === 7 ? TYPES.filter((t) => t.Id !== 1 && t.Id !== 7) : TYPES;
   if (!src) return { Types: allowed, AllowOld: group === 2 };
-  const ids = mode === 'answer' ? [6, 7, 5] : src.type === 2 ? [7, 6] : [NEW_TYPE_OF[src.type]];
+  const ids = mode === 'answer' ? [6, 7, 5] : mode === 'repetition' && src.type !== 1 ? (src.type === 2 ? [6, 7] : [6]) : src.type === 2 ? [7, 6] : [NEW_TYPE_OF[src.type]];
   return {
     Types: allowed.filter((t) => ids.includes(t.Id)),
     AllowOld: false,
@@ -410,7 +410,14 @@ export function prefilledForm(form, src, mode, srcValues) {
     );
     notice = `Αντίγραφο του ${ref}. Αντιγράφηκαν τα στοιχεία του, εκτός από τα αρχεία, τα σχετικά έγγραφα, το πρωτόκολλο και τις υπογραφές.`;
   }
-  const verb = mode === 'answer' ? 'Απάντηση' : 'Κλωνοποίηση';
+  if (mode === 'repetition') {
+    // EnableRepetitionTitle; the original stays among the related documents, its signers sign again.
+    if (!/^Ορθή Επανάληψη /i.test(values.Title ?? '')) values.Title = `Ορθή Επανάληψη ${values.Title ?? ''}`.trim();
+    values.Related = [{ Id: src.id, Title: src.title }];
+    values.FinalSigners = srcValues.FinalSigners?.length ? srcValues.FinalSigners : [{ GroupId: 7 }];
+    notice = `Ορθή Επανάληψη του ${ref}. Αντιγράφηκαν τα στοιχεία και οι υπογράφοντες, χωρίς τα αρχεία και το πρωτόκολλο. Το αρχικό έγγραφο μένει στα σχετικά.`;
+  }
+  const verb = { answer: 'Απάντηση', clone: 'Κλωνοποίηση', repetition: 'Ορθή Επανάληψη' }[mode];
   return {
     ...withValues(form, values),
     Title: `${verb}: ${typeLabel(form.NewType)}`,

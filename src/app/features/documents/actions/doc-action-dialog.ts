@@ -10,17 +10,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { DocumentsApi } from '../../../core/documents-api';
 import {
   ActionFilesField,
   ActionField,
   ActionForm,
   ActionValue,
+  FolderNode,
   LookupItem,
+  MailLine,
   PeopleField,
   PersonValue,
   RegFilesField,
+  RelatedFilesValue,
+  SignatureChainRequest,
   ThematicFolder,
   UploadedFile,
 } from '../../../core/documents-models';
@@ -28,12 +32,17 @@ import { errorMessage } from '../../../core/http';
 import { CLASSIC } from '../../../core/paths';
 import { Session } from '../../../core/session';
 import { LookupPicker } from '../../../shared/lookup-picker';
-import { OrgPicker, PickItem, flattenTree, groupKey, userKey } from '../../../shared/org-picker';
+import { OrgPicker, PickItem, flattenTree, groupKey, normalize, userKey } from '../../../shared/org-picker';
 import { DateInput } from '../../../ui/date-input';
 import { Icon } from '../../../ui/icon';
 import { FilesField } from '../new/files-field';
-import { fieldErrors, isShown } from './action-form-rules';
-import { DocActionRunner, SIGN } from './doc-action-runner';
+import { SignatureSteps } from '../new/signature-steps';
+import { fieldErrors, isDisplay, isShown } from './action-form-rules';
+import { ActionPreview } from './action-preview';
+import { DependentSelect } from './dependent-select';
+import { DocActionRunner, SIGNING } from './doc-action-runner';
+import { MailRecipients } from './mail-recipients';
+import { RelatedFiles } from './related-files';
 import { ThematicPicker } from './thematic-picker';
 
 interface Extra {
@@ -51,20 +60,48 @@ interface FormState {
   thematic: Record<string, ThematicFolder[]>;
   files: Record<string, UploadedFile[]>;
   lookup: Record<string, LookupItem | null>;
+  mail: Record<string, MailLine[]>;
+  related: Record<string, RelatedFilesValue[]>;
 }
 
-const empty = (): FormState => ({ text: {}, select: {}, check: {}, people: {}, extra: {}, thematic: {}, files: {}, lookup: {} });
+const empty = (): FormState => ({ text: {}, select: {}, check: {}, people: {}, extra: {}, thematic: {}, files: {}, lookup: {}, mail: {}, related: {} });
+
+/** In a form that tells groups apart, a user of two groups is two choices. */
+const treeMode = (f: PeopleField) => (f.Pick === 'users' && f.PerGroup ? 'both' : f.Pick);
+const personKey = (f: PeopleField, v: PersonValue) =>
+  f.Pick === 'users' ? userKey(treeMode(f), v.UserId ?? 0, v.GroupId) : groupKey(v.GroupId);
+
+/** The folders as rows of the picker. Headings get negative ids: shown, not picked. */
+export function flattenFolders(nodes: FolderNode[]): PickItem[] {
+  const out: PickItem[] = [];
+  const seen = new Set<number>();
+  let heading = 0;
+  const walk = (n: FolderNode, depth: number, parent: string | null, path: string) => {
+    const id = n.Id ?? --heading;
+    // A shared folder may stand in two trees; it is one choice.
+    if (seen.has(id)) return;
+    seen.add(id);
+    const key = `f:${id}`;
+    out.push({ key, type: 'group', id, groupId: null, name: n.Name, path, depth, parent, hasChildren: n.Children.length > 0, norm: normalize(n.Name) });
+    const here = path ? `${path} › ${n.Name}` : n.Name;
+    for (const c of n.Children) walk(c, depth + 1, key, here);
+  };
+  for (const n of nodes) walk(n, 0, null, '');
+  return out;
+}
 
 let seq = 0;
 
 /**
  * The dialog of every in-app document action. It renders the form the server describes
  * (`GET action-data/{code}`): comments, texts, dates, choices, files, people or groups from
- * the organisation, θεματικοί φάκελοι. Native <dialog>: focus trap, Esc and backdrop from the browser.
+ * the organisation, θεματικοί φάκελοι, external recipients, signers, folders. Native <dialog>: focus trap, Esc and backdrop from the browser.
  */
 @Component({
   selector: 'app-doc-action-dialog',
-  imports: [DateInput, FilesField, Icon, LookupPicker, OrgPicker, ThematicPicker],
+  imports: [
+    ActionPreview, DateInput, DependentSelect, FilesField, Icon, LookupPicker, MailRecipients, OrgPicker, RelatedFiles, SignatureSteps, ThematicPicker,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './doc-action-dialog.html',
   styleUrl: './doc-action-dialog.css',
@@ -81,7 +118,7 @@ export class DocActionDialog {
   /** Every open action but signing, which has its own dialog. */
   protected readonly open = computed(() => {
     const o = this.runner.current();
-    return o && o.code !== SIGN ? o : null;
+    return o && !SIGNING.has(o.code) ? o : null;
   });
   protected readonly targets = computed(() => this.open()?.targets ?? []);
   protected readonly subject = computed(() => {
@@ -116,10 +153,35 @@ export class DocActionDialog {
   protected readonly items = computed<Record<string, PickItem[]>>(() => {
     const out: Record<string, PickItem[]> = {};
     for (const fld of this.f()?.Fields ?? []) {
-      if (fld.Kind === 'people') out[fld.Key] = flattenTree(fld.Tree, fld.Pick);
+      if (fld.Kind === 'people') out[fld.Key] = flattenTree(fld.Tree, treeMode(fld));
+      if (fld.Kind === 'folderTree') out[fld.Key] = flattenFolders(fld.Folders);
     }
     return out;
   });
+  /** Per people field: picks that stay, and the groups that can be picked. */
+  protected readonly limits = computed(() => {
+    const out: Record<string, { locked: Set<string>; allowed: Set<number> | null }> = {};
+    for (const fld of this.f()?.Fields ?? []) {
+      if (fld.Kind !== 'people') continue;
+      out[fld.Key] = { locked: new Set((fld.Locked ?? []).map((v) => personKey(fld, v))), allowed: fld.AllowedGroups ? new Set(fld.AllowedGroups) : null };
+    }
+    return out;
+  });
+  /** What the «Σειρά υπογραφών» is computed from. */
+  protected readonly chain = computed<SignatureChainRequest | null>(() => {
+    const fld = this.f()?.Fields.find((x) => x.Kind === 'chain');
+    const groupId = this.session.groupId();
+    if (!fld || !groupId) return null;
+    const people = (key?: string | null): PersonValue[] =>
+      key ? (this.state().people[key] ?? []).map((p) => (p.type === 'user' ? { UserId: p.id, GroupId: p.groupId ?? 0 } : { GroupId: p.id })) : [];
+    const { Finals, Extra, CoAuthors, Ratifiers } = fld.From;
+    return {
+      GroupId: groupId, DocumentId: this.targets()[0]?.id,
+      Finals: people(Finals), Extra: people(Extra), CoAuthors: people(CoAuthors), Ratifiers: people(Ratifiers),
+    };
+  });
+  /** Forms with tables or lists of recipients need more room. */
+  protected readonly wide = computed(() => (this.f()?.Fields ?? []).some((x) => x.Kind === 'preview' || x.Kind === 'mailRecipients' || x.Kind === 'chain'));
 
   protected readonly busy = this.runner.busy;
   /** Uploads in flight per files field; the form waits for them. */
@@ -146,7 +208,14 @@ export class DocActionDialog {
         case 'comment':
         case 'text':
         case 'date':
+        case 'hidden':
           s.text[fld.Key] = fld.Value ?? '';
+          break;
+        case 'mailRecipients':
+          s.mail[fld.Key] = fld.Recipients;
+          break;
+        case 'relatedFiles':
+          s.related[fld.Key] = [];
           break;
         case 'files':
           s.files[fld.Key] = fld.Value ?? [];
@@ -165,9 +234,8 @@ export class DocActionDialog {
           s.thematic[fld.Key] = fld.Value ?? [];
           break;
         case 'people': {
-          const items = flattenTree(fld.Tree, fld.Pick);
-          const keyOf = (v: PersonValue) => (fld.Pick === 'users' ? userKey('users', v.UserId ?? 0, null) : groupKey(v.GroupId));
-          s.people[fld.Key] = (fld.Value ?? []).map((v) => items.find((i) => i.key === keyOf(v))).filter((i): i is PickItem => !!i);
+          const items = flattenTree(fld.Tree, treeMode(fld));
+          s.people[fld.Key] = (fld.Value ?? []).map((v) => items.find((i) => i.key === personKey(fld, v))).filter((i): i is PickItem => !!i);
           s.extra[fld.Key] = Object.fromEntries(
             (fld.Value ?? []).map((v) => [v.GroupId, { EnergeiaTypeId: v.EnergeiaTypeId ?? fld.PerItem?.DefaultEnergeiaType ?? null, Urgent: !!v.Urgent }]),
           );
@@ -197,7 +265,12 @@ export class DocActionDialog {
   /** One search function per catalogue, kept so that the picker does not start over. */
   protected searchOf(source: string): (text: string) => Observable<LookupItem[]> {
     let fn = this.searches.get(source);
-    if (!fn) this.searches.set(source, (fn = (text) => this.api.lookup(this.session.groupId() ?? 0, source, text)));
+    if (!fn) {
+      // The addresses of a contact tell apart those with the same name.
+      const detail = (x: LookupItem) => (x.Emails?.length ? { ...x, Detail: x.Emails.join(', ') } : x);
+      fn = (text) => this.api.lookup(this.session.groupId() ?? 0, source, text).pipe(map((list) => list.map(detail)));
+      this.searches.set(source, fn);
+    }
     return fn;
   }
 
@@ -205,6 +278,18 @@ export class DocActionDialog {
   protected setLookup(key: string, value: LookupItem | null): void {
     this.patch('lookup', key, value);
     for (const [k, v] of Object.entries(value?.Sets ?? {})) this.patch('text', k, v);
+  }
+
+  protected setMail(key: string, value: MailLine[]): void {
+    this.patch('mail', key, value);
+  }
+
+  protected setRelated(key: string, value: RelatedFilesValue[]): void {
+    this.patch('related', key, value);
+  }
+
+  protected setFolders(key: string, value: PickItem[]): void {
+    this.patch('people', key, value);
   }
 
   protected setUploads(key: string, count: number): void {
@@ -227,8 +312,8 @@ export class DocActionDialog {
     return !!fld.Required || (!!c && (this.state().select[c.Key] ?? this.state().check[c.Key]) === c.Value);
   }
 
-  protected setSelect(key: string, value: string): void {
-    this.patch('select', key, value === '' ? null : Number(value));
+  protected setSelect(key: string, value: string | number | null): void {
+    this.patch('select', key, value === '' || value === null ? null : Number(value));
   }
 
   protected setCheck(key: string, value: boolean): void {
@@ -278,12 +363,22 @@ export class DocActionDialog {
         return (s.text[fld.Key] ?? '').trim();
       case 'date':
         return s.text[fld.Key] || null;
+      case 'hidden':
+        return s.text[fld.Key] || null;
       case 'info':
       case 'warning':
+      case 'preview':
+      case 'chain':
         return null;
+      case 'mailRecipients':
+        return (s.mail[fld.Key] ?? []).map(({ Id, Name, Email, Sent, Resend, Files }) => ({ Id, Name, Email, Sent, Resend, Files }));
+      case 'relatedFiles':
+        return s.related[fld.Key] ?? [];
+      case 'folderTree':
+        return (s.people[fld.Key] ?? []).map((p) => p.id);
       case 'search': {
         const v = s.lookup[fld.Key];
-        return v ? { Id: v.Id, Label: v.Label } : null;
+        return v ? { Id: v.Id, Label: v.Label, ...(v.Emails ? { Emails: v.Emails } : {}) } : null;
       }
       case 'files':
         return s.files[fld.Key] ?? [];
@@ -310,9 +405,9 @@ export class DocActionDialog {
   protected submit(event: Event): void {
     event.preventDefault();
     const form = this.f();
-    if (!form || form.Classic || this.busy() || this.uploading()) return;
+    if (!form || form.Classic || !form.Submit || this.busy() || this.uploading()) return;
     const values: Record<string, ActionValue> = {};
-    for (const fld of this.fields()) if (fld.Kind !== 'info' && fld.Kind !== 'warning') values[fld.Key] = this.valueOf(fld);
+    for (const fld of this.fields()) if (!isDisplay(fld)) values[fld.Key] = this.valueOf(fld);
     const errors = fieldErrors(this.fields(), values);
     this.invalid.set(errors);
     const first = Object.keys(errors)[0];

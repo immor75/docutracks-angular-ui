@@ -387,7 +387,7 @@ export interface ActionForm {
   Message?: string | null;
   /** Shown above the form (ArchiveMsgNotSent, DocumentAlreadyAssignedTo, …). */
   Warnings?: string[];
-  /** Label of the submit button. */
+  /** Label of the submit button; empty: there is nothing to run, the form only says why. */
   Submit: string;
   /** Irreversible (Διαγραφή): red button. */
   Danger?: boolean;
@@ -411,7 +411,13 @@ export type ActionField =
   | ActionFilesField
   | InfoField
   | WarningField
-  | SearchField;
+  | SearchField
+  | HiddenField
+  | ChainField
+  | MailRecipientsField
+  | RelatedFilesField
+  | PreviewField
+  | FolderTreeField;
 
 interface FieldBase {
   /** Key of the value in `POST action` → `Values`. */
@@ -477,6 +483,90 @@ export interface InfoField extends FieldBase {
 /** A notice (the Label) tied to a choice, e.g. a final stage. */
 export interface WarningField extends FieldBase {
   Kind: 'warning';
+  /** Default: a warning. */
+  Tone?: 'info' | 'error' | null;
+  Lines?: string[] | null;
+}
+
+/** Goes back as it came (when the classic page was read, so that changes made meanwhile are noticed). */
+export interface HiddenField extends FieldBase {
+  Kind: 'hidden';
+  Value?: string | null;
+}
+
+/** The signatures these choices give, in order (`POST signature-chain`); nothing is sent back. */
+export interface ChainField extends FieldBase {
+  Kind: 'chain';
+  From: { Finals: string; Extra?: string | null; CoAuthors?: string | null; Ratifiers?: string | null };
+}
+
+/** External recipients of «Αποστολή», who get the document by e-mail. */
+export interface MailRecipientsField extends FieldBase {
+  Kind: 'mailRecipients';
+  Recipients: MailLine[];
+  /** Contacts can be added (`GET lookup/{Source}`), changed and removed; else the lines are set on the document. */
+  AllowNew?: boolean | null;
+  Source?: string | null;
+  /** Files of the document, when the sender picks which ones each recipient gets. */
+  Files?: { Id: number; Label: string }[] | null;
+}
+
+export interface MailLine {
+  Id: number;
+  Name: string;
+  Email?: string | null;
+  /** The addresses of the contact. */
+  Emails?: string[] | null;
+  /** It has gone already, and goes again only with `Resend`. */
+  Sent?: boolean | null;
+  CanResend?: boolean | null;
+  Resend?: boolean | null;
+  /** How it is sent, when that is set on the document. */
+  Note?: string | null;
+  /** The files for this recipient; null: all. */
+  Files?: number[] | null;
+}
+
+/** Related documents that may go with the message, with their files. */
+export interface RelatedFilesField extends FieldBase {
+  Kind: 'relatedFiles';
+  Documents: { Id: number; Title: string; Relation?: string | null; Disabled?: boolean | null; Files: { Id: number; Name: string; Size: number }[] }[];
+  /** Bytes of the document's own files. */
+  BaseSize?: number | null;
+  MaxSizeMb?: number | null;
+}
+
+export interface RelatedFilesValue {
+  Id: number;
+  Files: number[];
+}
+
+/** What will be sent to another system, to read before approving. */
+export interface PreviewField extends FieldBase {
+  Kind: 'preview';
+  Sections: PreviewSection[];
+}
+
+export interface PreviewSection {
+  Title: string;
+  Items?: { Label: string; Value: string }[] | null;
+  Head?: string[] | null;
+  Rows?: string[][] | null;
+  Lines?: string[] | null;
+  /** Text as is, folded. */
+  Code?: string | null;
+}
+
+export interface FolderTreeField extends FieldBase {
+  Kind: 'folderTree';
+  Folders: FolderNode[];
+}
+
+export interface FolderNode {
+  /** null: a heading (central, personal, shared folders). */
+  Id?: number | null;
+  Name: string;
+  Children: FolderNode[];
 }
 
 /** One value from a catalogue too long to send with the form (`GET lookup/{Source}`). */
@@ -492,12 +582,17 @@ export interface LookupItem {
   Label: string;
   /** Values it gives to other text or date fields when picked (e.g. the usual completion date). */
   Sets?: Record<string, string> | null;
+  /** Contacts: their addresses, the main one first. */
+  Emails?: string[] | null;
 }
 
 export interface SelectField extends FieldBase {
   Kind: 'select';
   Options: { Id: number; Label: string; Disabled?: boolean; Reason?: string | null }[];
   Value?: number | null;
+  /** More options come from `GET lookup/{Source}?Parent=` the value of the field `DependsOn`. */
+  Source?: string | null;
+  DependsOn?: string | null;
 }
 
 export interface CheckboxField extends FieldBase {
@@ -514,6 +609,14 @@ export interface PeopleField extends FieldBase {
   /** Per picked group: type of the movement (EnergeiaTypes) and «Επείγον», as in UiSend. */
   PerItem?: { EnergeiaTypes?: Option[]; DefaultEnergeiaType?: number | null; Urgent?: boolean } | null;
   Value?: PersonValue[];
+  /** These stay as they are (they have signed, or sign next). */
+  Locked?: PersonValue[] | null;
+  /** Nothing can change; the picks are shown. */
+  Disabled?: boolean | null;
+  /** groups: only these can be picked. */
+  AllowedGroups?: number[] | null;
+  /** users: the same person in another group is another choice. */
+  PerGroup?: boolean | null;
 }
 
 export interface ThematicFoldersField extends FieldBase {
@@ -539,7 +642,7 @@ export interface PersonValue {
   Urgent?: boolean;
 }
 
-export type ActionValue = string | number | boolean | null | PersonValue[] | ThematicFolder[] | UploadedFile[] | LookupItem;
+export type ActionValue = string | number | boolean | null | PersonValue[] | ThematicFolder[] | UploadedFile[] | LookupItem | MailLine[] | RelatedFilesValue[] | number[];
 
 /* ---------- POST action (phase 6) ---------- */
 
@@ -598,8 +701,39 @@ export interface SignForm {
   /** The user's image in the signature (UseUserImageOnSign). */
   UseUserImage?: { Default: boolean } | null;
   CommentMaxLength: number;
-  /** The signature must be placed by hand on the PDF (signing as prototype, …): classic UI for now. */
   Classic?: string | null;
+  /** Label of the submit button («Υπογραφή», «Έγκριση»). */
+  Submit?: string;
+  /** Where to get the «Docutracks Signer» extension, for a USB token. */
+  Usb?: { Chrome?: string | null; Firefox?: string | null; FirefoxMac?: string | null } | null;
+}
+
+/** `POST sign/hash`: the first step with a USB token. The extension signs the hash, `POST sign/complete` ends it. */
+export interface SignHashRequest {
+  GroupId: number;
+  DocumentId: number;
+  Code?: string;
+  Comment?: string;
+  AppendSignature?: boolean;
+  SignAsFinalSigner?: boolean;
+  UseUserImage?: boolean;
+  HostVersion?: string | null;
+  /** Firefox gives the certificate before the hash. */
+  Certificate?: string | null;
+}
+
+export interface SignHashPayload {
+  /** Names this signature in the second step. */
+  Ticket: string;
+  Hash: string;
+  Certificate?: string | null;
+}
+
+export interface SignCompleteRequest {
+  GroupId: number;
+  Ticket: string;
+  /** The signed hash. */
+  Signature: string;
 }
 
 /** Asks the remote signing provider to send an OTP (Helper/RequestOtpForSDDDSign). */
@@ -623,6 +757,8 @@ export interface SignOtpPayload {
  */
 export interface SignRequest {
   GroupId: number;
+  /** UiSign (default) or UiApprove. */
+  Code?: string;
   DocumentIds: number[];
   Digital: boolean;
   TokenId?: number | null;
@@ -655,7 +791,7 @@ export interface NewTypesPayload {
 }
 
 /** «Απάντηση» (UiAnswer) or «Κλωνοποίηση» (UiClone): a new document from an existing one. */
-export type NewFromMode = 'answer' | 'clone';
+export type NewFromMode = 'answer' | 'clone' | 'repetition';
 
 export interface SourceDocument {
   Id: number;
@@ -896,6 +1032,8 @@ export interface RegisterPayload {
 
 export interface SignatureChainRequest {
   GroupId: number;
+  /** The draft whose signers change («Επεξεργασία Υπογραφών»); none for a new one. */
+  DocumentId?: number;
   Finals: PersonValue[];
   Extra?: PersonValue[];
   CoAuthors?: PersonValue[];

@@ -15,7 +15,10 @@ import {
   ExportDocumentsRequest,
   RunActionPayload,
   RunActionRequest,
+  SignCompleteRequest,
   SignForm,
+  SignHashPayload,
+  SignHashRequest,
   SignOtpPayload,
   SignOtpRequest,
   SignRequest,
@@ -41,6 +44,8 @@ const API = {
   signData: '/services/v2/documents/sign-data',
   signOtp: '/services/v2/documents/sign/otp',
   sign: '/services/v2/documents/sign',
+  signHash: '/services/v2/documents/sign/hash',
+  signComplete: '/services/v2/documents/sign/complete',
   zip: (id: number) => `/services/v2/documents/${id}/files`,
   /** Existing endpoint (FileGetPdfBySingleFileId). */
   file: (fileId: number) => `/services/file/get/${fileId}`,
@@ -161,9 +166,9 @@ export class DocumentsApi {
     );
   }
 
-  signForm(groupId: number, ids: number[]): Observable<SignForm> {
+  signForm(groupId: number, code: string, ids: number[]): Observable<SignForm> {
     return this.http
-      .get<Envelope<SignForm>>(API.signData, { params: { GroupId: groupId, DocumentIds: ids.join(',') } })
+      .get<Envelope<SignForm>>(API.signData, { params: { GroupId: groupId, Code: code, DocumentIds: ids.join(',') } })
       .pipe(map(unwrap));
   }
 
@@ -173,6 +178,19 @@ export class DocumentsApi {
 
   sign(req: SignRequest): Observable<RunActionPayload> {
     return this.http.post<Envelope<RunActionPayload>>(API.sign, req).pipe(
+      map(unwrap),
+      tap((r) => {
+        if (r.Results.some((x) => x.Success)) this.changed();
+      }),
+    );
+  }
+
+  signHash(req: SignHashRequest): Observable<SignHashPayload> {
+    return this.http.post<Envelope<SignHashPayload>>(API.signHash, req).pipe(map(unwrap));
+  }
+
+  signComplete(req: SignCompleteRequest): Observable<RunActionPayload> {
+    return this.http.post<Envelope<RunActionPayload>>(API.signComplete, req).pipe(
       map(unwrap),
       tap((r) => {
         if (r.Results.some((x) => x.Success)) this.changed();
@@ -190,9 +208,10 @@ export class DocumentsApi {
   }
 
   /** A catalogue searched on the server (procedures of ΜΙΤΟΣ for politis.gov.gr). */
-  lookup(groupId: number, source: string, search: string): Observable<LookupItem[]> {
+  /** `parent`: the value the options depend on (e.g. the type of a case). */
+  lookup(groupId: number, source: string, search: string, parent?: number): Observable<LookupItem[]> {
     return this.http
-      .get<Envelope<LookupItem[]>>(API.lookup(source), { params: { GroupId: groupId, Search: search } })
+      .get<Envelope<LookupItem[]>>(API.lookup(source), { params: { GroupId: groupId, Search: search, ...(parent === undefined ? {} : { Parent: parent }) } })
       .pipe(map(unwrap));
   }
 

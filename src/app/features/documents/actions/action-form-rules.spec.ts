@@ -44,4 +44,13 @@ describe('fieldErrors', () => {
     expect(fieldErrors(f, { File: file('a.docx'), Signed: true })).toEqual({ File: 'pdf' });
     expect(fieldErrors(f, { File: file('A.PDF'), Signed: true })).toEqual({});
   });
+  it('what only shows something is not checked; an empty list of folders is', () => {
+    const f: ActionField[] = [
+      { Kind: 'preview', Key: 'P', Label: '', Required: true, Sections: [] },
+      { Kind: 'chain', Key: 'C', Label: '', Required: true, From: { Finals: 'F' } },
+      { Kind: 'folderTree', Key: 'Folders', Label: 'Φάκελοι', Required: true, RequiredMessage: 'Επιλέξτε φάκελο.', Folders: [] },
+    ];
+    expect(fieldErrors(f, { Folders: [] })).toEqual({ Folders: 'Επιλέξτε φάκελο.' });
+    expect(fieldErrors(f, { Folders: [3] })).toEqual({});
+  });
 });
