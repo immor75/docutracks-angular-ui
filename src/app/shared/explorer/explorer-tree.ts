@@ -144,7 +144,7 @@ export class ExplorerTree {
     this.hoverKey = r.folder.key;
     if (r.hasChildren && !r.open)
       this.hoverTimer = setTimeout(() => {
-        if (this.store.dragging().length && this.hoverKey === r.folder.key) this.store.setOpen(r.folder.key, true);
+        if ((this.store.dragging().length || this.store.dropKey() === r.folder.key) && this.hoverKey === r.folder.key) this.store.setOpen(r.folder.key, true);
       }, 700);
   }
 

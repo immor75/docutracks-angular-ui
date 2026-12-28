@@ -26,7 +26,7 @@
 | `POST rename` | `{ GroupId, Id, Name }` | `{ Id }` |
 | `POST move` | `{ GroupId, Ids, ParentId }` (`null`: πρώτο επίπεδο) | `Change` |
 | `POST delete` | `{ GroupId, Ids }` | `Change` |
-| `POST documents/add`, `documents/remove` | `{ GroupId, FolderId, CopyIds }` | `Change` |
+| `POST documents/add`, `documents/remove` | `{ GroupId, FolderId, CopyIds }`. Η προσθήκη δέχεται και `DocumentIds`, για έγγραφο που μόλις καταχωρίστηκε: μπαίνει το αντίγραφο της υπηρεσίας | `Change` (με τα id των αντιγράφων) |
 | `POST documents/move` | `{ GroupId, FolderId, TargetId, CopyIds }` | `Change` |
 | `POST share` | `{ GroupId, Id, UserIds }`: όλη η λίστα, όποιος λείπει χάνει την πρόσβαση | `{ Id }` |
 
@@ -40,3 +40,10 @@
 - **Μετακίνηση φακέλου:** μέσα στην ίδια ενότητα (`Root`), όχι μέσα στον εαυτό του.
 - **Ονόματα:** έως 250 χαρακτήρες, μοναδικά στο ίδιο επίπεδο.
 - **Έγγραφα:** κάθε έγγραφο μπαίνει μία φορά σε έναν φάκελο, όποιο αντίγραφο κι αν επιλεγεί. Μπορεί να βρίσκεται σε πολλούς φακέλους.
+
+## Αρχεία του υπολογιστή
+
+«Ο υπολογιστής μου» δεν έχει δικό του endpoint. Ο browser διαβάζει τους φακέλους που συνδέει ο χρήστης (File System Access API, Chrome και Edge, μόνο με https ή localhost) και τους θυμάται σε IndexedDB, ανά χρήστη. Σε Firefox και Safari ο φάκελος μένει μέχρι να κλείσει η σελίδα. Κανένα όνομα και κανένα αρχείο δεν φεύγει από τον υπολογιστή πριν την «Καταχώριση στο ΣΗΔΕ».
+
+- **Νέο έγγραφο:** `POST /documents/files` για κάθε αρχείο και μετά η φόρμα `/documents/new`, με τους τύπους του `new-types`. Μετά την καταχώριση, `documents/add` με `DocumentIds` αν επιλέχθηκε φάκελος.
+- **Συνημμένο σε υπάρχον:** `GET {id}/edit-form`, προσθήκη στα πεδία συνημμένων και `POST {id}/edit`. Αν το έγγραφο ή τα συνημμένα του δεν αλλάζουν, ο λόγος φαίνεται στο παράθυρο.

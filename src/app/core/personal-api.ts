@@ -118,6 +118,11 @@ export class PersonalApi {
     return this.post('documents/add', { GroupId: groupId, FolderId: folderId, CopyIds: copyIds });
   }
 
+  /** The same for documents just registered, of which only the id is known: the server files the group's copy. */
+  fileDocuments(groupId: number, folderId: number, documentIds: number[]): Observable<PersonalChange> {
+    return this.post('documents/add', { GroupId: groupId, FolderId: folderId, DocumentIds: documentIds });
+  }
+
   removeDocuments(groupId: number, folderId: number, copyIds: number[]): Observable<PersonalChange> {
     return this.post('documents/remove', { GroupId: groupId, FolderId: folderId, CopyIds: copyIds });
   }

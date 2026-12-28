@@ -78,6 +78,11 @@ import {
   ListViewIcon,
   ScissorIcon,
   SidebarRightIcon,
+  ComputerIcon,
+  FileUploadIcon,
+  FolderLinksIcon,
+  UnlinkIcon,
+  ViewIcon,
 } from '@hugeicons/core-free-icons';
 
 /**
@@ -162,6 +167,11 @@ const ICONS = {
   grid: GridViewIcon,
   list: ListViewIcon,
   'side-pane': SidebarRightIcon,
+  computer: ComputerIcon,
+  'file-upload': FileUploadIcon,
+  'folder-link': FolderLinksIcon,
+  unlink: UnlinkIcon,
+  view: ViewIcon,
   'nav-collapse': SquareArrowLeftDoubleIcon,
   'nav-expand': SquareArrowRightDoubleIcon,
 } as const;

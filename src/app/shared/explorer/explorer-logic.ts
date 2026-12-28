@@ -93,6 +93,10 @@ export function transferProblem(index: FolderIndex, entries: readonly ExplorerEn
   return null;
 }
 
+/** What a drag does: moves, or copies with Ctrl and whatever can only be copied. */
+export const dragMode = (entries: readonly ExplorerEntry[], ctrl: boolean): TransferMode =>
+  ctrl || (entries.length > 0 && entries.every((e) => !e.can.move && e.can.copy)) ? 'copy' : 'move';
+
 export interface TreeRow {
   folder: ExplorerFolder;
   level: number;
@@ -109,7 +113,7 @@ export function treeRows(folders: readonly ExplorerFolder[], open: ReadonlySet<s
     const list = children.get(parent) ?? [];
     // The roots keep the order they were given in.
     for (const folder of parent === null ? list : [...list].sort((a, b) => compareNames(a.name, b.name))) {
-      const hasChildren = children.has(folder.key);
+      const hasChildren = children.has(folder.key) || !!folder.lazy;
       const isOpen = hasChildren && open.has(folder.key);
       rows.push({ folder, level, hasChildren, open: isOpen });
       if (isOpen) walk(folder.key, level + 1);

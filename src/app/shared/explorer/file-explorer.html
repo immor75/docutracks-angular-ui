@@ -41,15 +41,22 @@
 </div>
 
 <div class="commands" role="toolbar" aria-label="Εντολές">
-  <button type="button" class="btn btn--ghost" [disabled]="!can('new')" (click)="run('new')"><app-icon name="folder-add" /> Νέος φάκελος</button>
-  <button type="button" class="btn btn--ghost" [disabled]="!can('add')" [attr.aria-label]="addLabel()" (click)="run('add')"><app-icon name="file-add" /> <span class="label">{{ addLabel() }}</span></button>
-  <span class="line" aria-hidden="true"></span>
-  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Αποκοπή" data-tip="Αποκοπή (Ctrl+X)" [disabled]="!can('cut')" (click)="run('cut')"><app-icon name="cut" /></button>
-  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Αντιγραφή" data-tip="Αντιγραφή (Ctrl+C)" [disabled]="!can('copy')" (click)="run('copy')"><app-icon name="copy" /></button>
-  <button type="button" class="btn btn--ghost btn--icon" aria-label="Επικόλληση" data-tip="Επικόλληση (Ctrl+V)" [disabled]="!can('paste')" (click)="run('paste')"><app-icon name="paste" /></button>
-  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Μετονομασία" data-tip="Μετονομασία (F2)" [disabled]="!can('rename')" (click)="run('rename')"><app-icon name="edit" /></button>
-  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Κοινή χρήση" data-tip="Κοινή χρήση" [disabled]="!can('share')" (click)="run('share')"><app-icon name="share" /></button>
-  <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Διαγραφή" data-tip="Διαγραφή (Delete)" [disabled]="!can('remove')" (click)="run('remove')"><app-icon name="trash" /></button>
+  @if (!foreign()) {
+    <button type="button" class="btn btn--ghost" [disabled]="!can('new')" (click)="run('new')"><app-icon name="folder-add" /> Νέος φάκελος</button>
+    <button type="button" class="btn btn--ghost" [disabled]="!can('add')" [attr.aria-label]="addLabel()" (click)="run('add')"><app-icon name="file-add" /> <span class="label">{{ addLabel() }}</span></button>
+  }
+  @for (a of bar(); track a.id; let first = $first) {
+    <button type="button" class="btn btn--ghost" [attr.aria-label]="a.label" [disabled]="busy()" (click)="action.emit({ id: a.id, entries: store.selected(), place: store.results() ? null : store.folder() })"><app-icon [name]="a.icon" /> <span [class.label]="!foreign() || !first">{{ a.label }}</span></button>
+  }
+  @if (!foreign()) {
+    <span class="line" aria-hidden="true"></span>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Αποκοπή" data-tip="Αποκοπή (Ctrl+X)" [disabled]="!can('cut')" (click)="run('cut')"><app-icon name="cut" /></button>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Αντιγραφή" data-tip="Αντιγραφή (Ctrl+C)" [disabled]="!can('copy')" (click)="run('copy')"><app-icon name="copy" /></button>
+    <button type="button" class="btn btn--ghost btn--icon" aria-label="Επικόλληση" data-tip="Επικόλληση (Ctrl+V)" [disabled]="!can('paste')" (click)="run('paste')"><app-icon name="paste" /></button>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Μετονομασία" data-tip="Μετονομασία (F2)" [disabled]="!can('rename')" (click)="run('rename')"><app-icon name="edit" /></button>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Κοινή χρήση" data-tip="Κοινή χρήση" [disabled]="!can('share')" (click)="run('share')"><app-icon name="share" /></button>
+    <button type="button" class="btn btn--ghost btn--icon wide-only" aria-label="Διαγραφή" data-tip="Διαγραφή (Delete)" [disabled]="!can('remove')" (click)="run('remove')"><app-icon name="trash" /></button>
+  }
   <span class="gap"></span>
   @if (busy()) {
     <span class="ring" role="status" aria-label="Σε εξέλιξη"></span>
@@ -97,4 +104,4 @@
 </div>
 
 <app-explorer-menu (chosen)="menuChosen($event)" />
-<app-folder-chooser [folders]="folders()" [request]="choosing()" (chosen)="chosen($event)" (closed)="choosing.set(null)" />
+<app-folder-chooser [folders]="own()" [request]="choosing()" (chosen)="chosen($event)" (closed)="choosing.set(null)" />

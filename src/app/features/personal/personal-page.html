@@ -14,7 +14,12 @@
   (opened)="open($event)"
   (back)="back()"
   (forward)="forward()"
-  (refresh)="reload()"
+  [actions]="actions"
+  [acceptFiles]="true"
+  (refresh)="refresh()"
+  (action)="act($event)"
+  (expanded)="expand($event)"
+  (filesDropped)="filesDropped($event)"
   (searched)="search($event)"
   (created)="create($event)"
   (renamed)="rename($event)"
@@ -25,17 +30,38 @@
   (selection)="selection.set($event)"
 >
   <div explorer-empty class="empty">
-    <app-icon name="folder-open" [size]="48" />
-    @if (folder()?.root) {
+    <app-icon [name]="onComputer() ? 'computer' : 'folder-open'" [size]="48" />
+    @if (localDir()?.state === 'locked') {
+      <p>Ο browser ζητά ξανά την άδειά σας για να δείξει αυτόν τον φάκελο.</p>
+      <button type="button" class="btn btn--primary" (click)="disk.unlock(localDir()!.id)">Να επιτραπεί</button>
+    } @else if (localDir()) {
+      <p>Ο φάκελος είναι άδειος.</p>
+    } @else if (onComputer()) {
+      <p>Συνδέστε έναν φάκελο του υπολογιστή σας για να βλέπετε εδώ τα αρχεία του και να τα καταχωρίζετε στο ΣΗΔΕ. Τίποτα δεν ανεβαίνει πριν το επιλέξετε.</p>
+      <div class="choices">
+        <button type="button" class="btn btn--primary" (click)="connect()"><app-icon name="folder-link" [size]="18" /> Σύνδεση φακέλου</button>
+        <button type="button" class="btn" (click)="pickFiles(null)"><app-icon name="file-upload" [size]="18" /> Επιλογή αρχείων</button>
+      </div>
+      <p class="small">
+        @if (disk.live) {
+          Ο browser δεν δίνει ολόκληρη την Επιφάνεια εργασίας ή άλλους φακέλους του συστήματος, αλλά δίνει τους υποφακέλους τους. Για μεμονωμένα αρχεία από εκεί, πατήστε «Επιλογή αρχείων».
+        } @else {
+          Σε αυτόν τον browser ο φάκελος μένει συνδεδεμένος μέχρι να κλείσετε τη σελίδα. Με Chrome ή Edge τον θυμάται.
+        }
+      </p>
+    } @else if (folder()?.root) {
       <p>Δεν υπάρχουν φάκελοι εδώ ακόμη. Με «Νέος φάκελος» φτιάχνετε τη δική σας δομή.</p>
     } @else {
-      <p>Ο φάκελος είναι άδειος. Προσθέστε έγγραφα ή σύρετέ τα εδώ από άλλον φάκελο.</p>
+      <p>Ο φάκελος είναι άδειος. Προσθέστε έγγραφα ή σύρετε εδώ αρχεία από τον υπολογιστή σας.</p>
     }
   </div>
-  <app-entry-details explorer-details [selection]="selection()" [folder]="folder()" (opened)="open($event)" />
+  <app-entry-details explorer-details [selection]="selection()" [folder]="folder()" (opened)="open($event)" (register)="registerFiles([$event], null)" />
 </app-file-explorer>
 
 <app-add-documents-dialog [folder]="adding()" (chosen)="added($event)" (closed)="adding.set(null)" />
+<input #files type="file" multiple hidden (change)="picked($event)" />
+<input #localFolder type="file" webkitdirectory hidden (change)="folderPicked($event)" />
+<app-register-files-dialog [request]="registering()" [folders]="folders()" (register)="toRegistration($event)" (attached)="attachedTo($event)" (closed)="registering.set(null)" />
 <app-share-dialog [folder]="sharing()" (saved)="shareSaved()" (closed)="sharing.set(null)" />
 
 <app-sheet [open]="removing() !== null" [heading]="removingFolders().length === 1 ? 'Διαγραφή φακέλου' : 'Διαγραφή φακέλων'" (closed)="removing.set(null)">

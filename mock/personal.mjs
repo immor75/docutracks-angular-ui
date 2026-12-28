@@ -136,9 +136,9 @@ const POSTS = {
       folders = folders.filter((x) => !gone.includes(x));
     });
   },
-  'documents/add'({ FolderId, CopyIds }) {
+  'documents/add'({ FolderId, CopyIds, DocumentIds }) {
     const f = byId(FolderId);
-    return editable(f) ? change(CopyIds, (c) => add(f, c)) : fail(NO_RIGHT);
+    return editable(f) ? change([...(CopyIds ?? []), ...(DocumentIds ?? []).map((id) => id + 40000)], (c) => add(f, c)) : fail(NO_RIGHT);
   },
   'documents/remove'({ FolderId, CopyIds }) {
     const f = byId(FolderId);

@@ -3,14 +3,14 @@ import { Icon } from '../../ui/icon';
 import { ExplorerList } from './explorer-list';
 import { countLabel, freeName } from './explorer-logic';
 import { ExplorerMenu, MenuItem } from './explorer-menu';
-import { ExplorerEntry, ExplorerFolder, ExplorerItem, ExplorerTransfer, SortKey, TransferMode } from './explorer-models';
-import { ExplorerStore } from './explorer-store';
+import { ExplorerAction, ExplorerEntry, ExplorerFolder, ExplorerItem, ExplorerTransfer, SortKey, TransferMode } from './explorer-models';
+import { ExplorerStore, hasFiles } from './explorer-store';
 import { ExplorerTree } from './explorer-tree';
 import { FolderChooser } from './folder-chooser';
 
 type Command =
   | 'open' | 'new' | 'add' | 'cut' | 'copy' | 'paste' | 'move-to' | 'copy-to' | 'rename' | 'share' | 'remove' | 'all' | 'refresh'
-  | `sort:${SortKey}`;
+  | `sort:${SortKey}` | `x:${string}`;
 
 /** What a command acts on: the entries, and the folder that receives (new folder, paste). */
 interface Subject {
@@ -34,7 +34,7 @@ const PANE_KEY = 'ex.pane';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './file-explorer.html',
   styleUrl: './file-explorer.css',
-  host: { '(keydown)': 'onKey($event)' },
+  host: { '(keydown)': 'onKey($event)', '(dragover)': 'outside($event)', '(drop)': 'outside($event)' },
 })
 export class FileExplorer {
   protected readonly store = inject(ExplorerStore);
@@ -53,6 +53,10 @@ export class FileExplorer {
   readonly canBack = input(false);
   readonly canForward = input(false);
   readonly addLabel = input('Προσθήκη εγγράφων');
+  /** Commands of the host. */
+  readonly actions = input<readonly ExplorerAction[]>([]);
+  /** Files can be dropped from the computer into folders that take items (`filesDropped`). */
+  readonly acceptFiles = input(false);
   /** More items than were loaded. */
   readonly truncated = input(false);
 
@@ -68,6 +72,10 @@ export class FileExplorer {
   readonly removed = output<ExplorerEntry[]>();
   readonly shared = output<ExplorerFolder>();
   readonly added = output<ExplorerFolder>();
+  /** A folder whose subfolders are not known (`lazy`) was opened in the tree. */
+  readonly expanded = output<ExplorerFolder>();
+  readonly action = output<{ id: string; entries: ExplorerEntry[]; place: ExplorerFolder | null }>();
+  readonly filesDropped = output<{ files: File[]; target: ExplorerFolder; folders: number }>();
   readonly selection = output<ExplorerEntry[]>();
 
   private readonly list = viewChild.required(ExplorerList);
@@ -79,6 +87,9 @@ export class FileExplorer {
   protected readonly choosing = signal<{ mode: TransferMode; entries: ExplorerEntry[] } | null>(null);
   private menuSubject: Subject | null = null;
 
+  /** The folder just opened from the list: its row is gone, so the keyboard goes to the new content. */
+  private readonly refocus = signal<string | null>(null);
+
   /** Selected as soon as it is in the list (a folder just made, the folder one came up from). */
   private readonly wanted = signal<{ key: string; focus: boolean } | null>(null);
 
@@ -86,6 +97,14 @@ export class FileExplorer {
   /** The place on screen; none during a search. */
   private readonly place = computed(() => (this.store.results() ? null : this.store.folder()));
   private readonly subject = computed<Subject>(() => ({ entries: this.store.selected(), place: this.place(), where: 'list' }));
+
+  /** The folder on screen belongs elsewhere: only the commands of the host apply. */
+  protected readonly foreign = computed(() => !!this.store.folder()?.foreign);
+  protected readonly own = computed(() => this.folders().filter((f) => !f.foreign));
+  protected readonly bar = computed(() => {
+    const { entries, place } = this.subject();
+    return this.actions().filter((a) => !a.menuOnly && a.when(entries, place));
+  });
 
   protected readonly status = computed(() => {
     const picked = this.store.selected().length;
@@ -116,7 +135,22 @@ export class FileExplorer {
         if (w.focus) this.list().focusList();
       });
     });
+    effect(() => {
+      if (this.refocus() !== this.current() || this.loading()) return;
+      untracked(() => {
+        this.refocus.set(null);
+        setTimeout(() => this.list().focusList());
+      });
+    });
     effect(() => this.selection.emit(this.store.selected()));
+    effect(() => {
+      this.store.onFiles = this.acceptFiles() ? (files, target, folders) => this.filesDropped.emit({ files, target, folders }) : null;
+    });
+    effect(() => {
+      const open = this.store.open();
+      const unread = this.folders().filter((f) => f.lazy && open.has(f.key));
+      untracked(() => unread.forEach((f) => this.expanded.emit(f)));
+    });
     // The first root is open from the start.
     effect(() => {
       const first = this.folders()[0]?.key;
@@ -158,7 +192,7 @@ export class FileExplorer {
       case 'rename': return !!one?.can.rename;
       case 'share': return one?.kind === 'folder' && !!one.can.share;
       case 'remove': return every('remove');
-      default: return true;
+      default: return !cmd.startsWith('x:') || this.actions().some((a) => a.id === cmd.slice(2) && a.when(entries, place));
     }
   }
 
@@ -179,18 +213,30 @@ export class FileExplorer {
       case 'remove': this.removed.emit(entries); break;
       case 'all': this.store.selectAll(); break;
       case 'refresh': this.refresh.emit(); break;
-      default: this.store.setSort(cmd.slice(5) as SortKey);
+      default:
+        if (cmd.startsWith('x:')) this.action.emit({ id: cmd.slice(2), entries, place });
+        else this.store.setSort(cmd.slice(5) as SortKey);
     }
   }
 
   protected openEntry(e: ExplorerEntry): void {
-    if (e.kind === 'folder') this.enter(e.key);
-    else this.opened.emit(e);
+    if (e.kind === 'folder') {
+      this.refocus.set(e.key);
+      this.enter(e.key);
+    } else this.opened.emit(e);
   }
 
   protected enter(key: string): void {
     if (key !== this.current() || this.query()) this.navigated.emit(key);
     this.treeOpen.set(false);
+  }
+
+  /** Files dropped where they are not taken: without this the browser would leave the page to open them. */
+  protected outside(event: DragEvent): void {
+    if (!hasFiles(event) || event.defaultPrevented) return;
+    event.preventDefault();
+    event.dataTransfer!.dropEffect = 'none';
+    if (event.type === 'dragover') this.store.dropKey.set(null);
   }
 
   protected crumbDrop(event: DragEvent, folder: ExplorerFolder): void {
@@ -246,11 +292,13 @@ export class FileExplorer {
   private openMenu(x: number, y: number, s: Subject): void {
     this.menuSubject = s;
     const add = (id: Command, label: string, more: Partial<MenuItem<Command>> = {}): MenuItem<Command> => ({ id, label, disabled: !this.can(id, s), ...more });
+    const extra = this.actions().filter((a) => a.when(s.entries, s.place)).map((a) => add(`x:${a.id}`, a.label, { icon: a.icon }));
     const root = s.entries.some((e) => e.kind === 'folder' && e.root);
     const items = !s.entries.length
       ? [
           add('new', 'Νέος φάκελος', { icon: 'folder-add', keys: 'Alt+N' }),
           add('add', this.addLabel(), { icon: 'file-add' }),
+          ...extra,
           add('paste', 'Επικόλληση', { icon: 'paste', keys: 'Ctrl+V', separated: true }),
           add('all', 'Επιλογή όλων', { keys: 'Ctrl+A' }),
           add('refresh', 'Ανανέωση', { icon: 'refresh', separated: true }),
@@ -260,6 +308,7 @@ export class FileExplorer {
           ...(s.entries.length === 1 && s.entries[0].kind === 'folder'
             ? [add('new', 'Νέος φάκελος μέσα', { icon: 'folder-add' as const }), add('add', this.addLabel(), { icon: 'file-add' as const })]
             : []),
+          ...extra,
           ...(root ? [] : [add('cut', 'Αποκοπή', { icon: 'cut', keys: 'Ctrl+X', separated: true }), add('copy', 'Αντιγραφή', { icon: 'copy', keys: 'Ctrl+C' })]),
           add('paste', 'Επικόλληση', { icon: 'paste', keys: 'Ctrl+V', separated: root }),
           ...(root
@@ -272,6 +321,7 @@ export class FileExplorer {
                 add('remove', s.entries.some((e) => e.kind === 'folder') ? 'Διαγραφή' : 'Αφαίρεση από τον φάκελο', { icon: 'trash', keys: 'Delete', danger: this.can('remove', s) }),
               ]),
         ];
+    const foreign = s.entries.length ? s.entries.some((e) => e.foreign) : !!s.place?.foreign;
     const name = s.entries.length === 1 ? s.entries[0].name : s.entries.length ? countLabel(s.entries.length) : (s.place?.name ?? '');
     // What never applies to these entries (a document has no name to change, no sharing) is left out.
     const docsOnly = s.entries.length > 0 && s.entries.every((e) => e.kind === 'item');
@@ -280,7 +330,7 @@ export class FileExplorer {
       x,
       y,
       `Ενέργειες: ${name}`,
-      items.filter((i) => !(docsOnly && ['rename', 'share', 'paste'].includes(i.id)) && !(foldersOnly && ['copy', 'copy-to'].includes(i.id))),
+      items.filter((i) => !(foreign && !(i.id.startsWith('x:') || ['open', 'copy', 'copy-to', 'all', 'refresh'].includes(i.id))) && !(docsOnly && ['rename', 'share', 'paste'].includes(i.id)) && !(foldersOnly && ['copy', 'copy-to'].includes(i.id))),
     );
   }
 

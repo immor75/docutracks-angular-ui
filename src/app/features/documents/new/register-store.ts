@@ -5,6 +5,7 @@ import { NewFromMode, RegisterField, RegisterForm, RegisterPayload, RegisterValu
 import { errorMessage } from '../../../core/http';
 import { FromDocument, RegisterApi } from '../../../core/register-api';
 import { Session } from '../../../core/session';
+import { RegisterHandoff } from './register-handoff';
 
 export interface Issue {
   key: string;
@@ -161,6 +162,15 @@ export class RegisterStore {
     }
     // An edited field drops the server's message about it.
     if (this.serverErrors().some((i) => i.key === key)) this.serverErrors.update((l) => l.filter((i) => i.key !== key));
+  }
+
+  /** Files that came from another page. «Κυρίως έγγραφο» may be hidden behind «Από Πρότυπο», which they replace. */
+  fillFiles(h: RegisterHandoff): void {
+    const has = new Set((this.f()?.Fields ?? []).map((f) => f.Key));
+    if (has.has('FromTemplate')) this.set('FromTemplate', false);
+    if (has.has('MainFile')) this.set('MainFile', [h.main]);
+    if (has.has('Attachments') && h.attachments.length) this.set('Attachments', h.attachments);
+    if (has.has('Title') && isEmpty(this.get('Title'))) this.set('Title', h.title);
   }
 
   get(key: string): RegisterValue | undefined {

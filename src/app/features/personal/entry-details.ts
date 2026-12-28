@@ -5,6 +5,8 @@ import { countLabel } from '../../shared/explorer/explorer-logic';
 import { ExplorerEntry, ExplorerFolder, ExplorerItem } from '../../shared/explorer/explorer-models';
 import { fileSize, formatDate } from '../../shared/format';
 import { Icon } from '../../ui/icon';
+import { LocalFile } from './local-disk';
+import { canPreview, localOf } from './local-map';
 import { PersonalItem } from './personal-map';
 
 /** The details pane: the selected document or folder, else the folder on screen. */
@@ -22,7 +24,7 @@ import { PersonalItem } from './personal-map';
       <h2>{{ e.name }}</h2>
       <dl>
         @if (e.kind === 'folder') {
-          @if (!e.root) {
+          @if (!e.root && !e.foreign) {
             <div><dt>Έγγραφα</dt><dd>{{ e.count ?? 0 }}</dd></div>
             <div><dt>Τροποποιήθηκε</dt><dd>{{ formatDate(e.modified) }}</dd></div>
             <div><dt>Κοινή χρήση</dt><dd>{{ e.shared ? 'Ναι' : 'Όχι' }}</dd></div>
@@ -56,11 +58,19 @@ import { PersonalItem } from './personal-map';
             }
           </ul>
         }
+        @if (local(); as f) {
+          <button type="button" class="btn btn--primary" (click)="register.emit(f)"><app-icon name="file-upload" [size]="18" /> Καταχώριση στο ΣΗΔΕ</button>
+          @if (canPreview(f.name)) {
+            <button type="button" class="btn" (click)="opened.emit(e)"><app-icon name="view" [size]="18" /> Προεπισκόπηση</button>
+          }
+          <p class="hint">Το αρχείο βρίσκεται μόνο στον υπολογιστή σας.</p>
+        } @else {
         <button type="button" class="btn btn--primary" (click)="opened.emit(e)">
           <app-icon [name]="isDocument(e) ? 'file' : 'download'" [size]="18" /> {{ isDocument(e) ? 'Άνοιγμα εγγράφου' : 'Λήψη αρχείου' }}
         </button>
+        }
       } @else if (!selection().length) {
-        <p class="hint">Επιλέξτε ένα έγγραφο για να δείτε τα στοιχεία του.</p>
+        <p class="hint">{{ e.foreign ? 'Επιλέξτε ένα αρχείο για να το καταχωρίσετε.' : 'Επιλέξτε ένα έγγραφο για να δείτε τα στοιχεία του.' }}</p>
       }
     }
   `,
@@ -87,12 +97,18 @@ export class EntryDetails {
   readonly selection = input.required<ExplorerEntry[]>();
   readonly folder = input<ExplorerFolder | null>(null);
   readonly opened = output<ExplorerItem>();
+  readonly register = output<LocalFile>();
 
   protected readonly entry = computed(() => (this.selection().length === 1 ? this.selection()[0] : this.folder()));
+  protected readonly local = computed(() => {
+    const e = this.entry();
+    return e ? localOf(e) : null;
+  });
+  protected readonly canPreview = canPreview;
   protected readonly mix = computed(() => {
     const folders = this.selection().filter((e) => e.kind === 'folder').length;
     const items = this.selection().length - folders;
-    return [folders && countLabel(folders, 'φάκελος', 'φάκελοι'), items && countLabel(items, 'έγγραφο', 'έγγραφα')].filter(Boolean).join(', ');
+    return [folders && countLabel(folders, 'φάκελος', 'φάκελοι'), items && countLabel(items, ...(this.selection().some(localOf) ? (['αρχείο', 'αρχεία'] as const) : (['έγγραφο', 'έγγραφα'] as const)))].filter(Boolean).join(', ');
   });
 
   /** An error here is not shown: the facts of the list are there anyway. */

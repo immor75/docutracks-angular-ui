@@ -1,17 +1,18 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { NewFromMode, RegisterField } from '../../../core/documents-models';
 import { errorMessage } from '../../../core/http';
 import { CLASSIC, DOCUMENTS } from '../../../core/paths';
+import { PersonalApi } from '../../../core/personal-api';
 import { Session } from '../../../core/session';
-import { Icon, IconName } from '../../../ui/icon';
+import { Icon } from '../../../ui/icon';
 import { Sheet } from '../../../ui/sheet';
 import { Toasts } from '../../../ui/toasts';
 import { RegField } from './reg-field';
+import { RegisterHandoffs } from './register-handoff';
 import { RegisterStore } from './register-store';
-
-/** Types registered here: all four of test-new (8α Εισερχόμενο, 8β Σχέδιο, 8γ Εξερχόμενο, Υποστηρικτικά). */
-export const IN_APP_TYPES = new Set([1, 6, 7, 5]);
+import { IN_APP_TYPES, typeInfo } from './register-types';
 
 const MODES: Record<NewFromMode, string> = { answer: 'Απάντηση', clone: 'Κλωνοποίηση', repetition: 'Ορθή Επανάληψη' };
 
@@ -23,15 +24,6 @@ const MODES: Record<NewFromMode, string> = { answer: 'Απάντηση', clone: 
  * The same page answers or clones a document (`&from=<id>&mode=answer|clone|repetition`: the server
  * prefills the form) and edits one (`/documents/<id>/edit`: its current values, some read-only).
  */
-/** Icon and one line for each document type of «Νέο έγγραφο», by its title. */
-const TYPE_INFO: { prefix: string; icon: IconName; text: string }[] = [
-  { prefix: 'σχέδι', icon: 'draft', text: 'Κείμενο που θα υπογραφεί και θα πάρει αριθμό πρωτοκόλλου αργότερα.' },
-  { prefix: 'εισερχ', icon: 'incoming', text: 'Έγγραφο που έλαβε η υπηρεσία από αποστολέα.' },
-  { prefix: 'εξερχ', icon: 'outgoing', text: 'Έγγραφο που στέλνει η υπηρεσία, με αριθμό πρωτοκόλλου.' },
-  { prefix: 'εσωτερ', icon: 'internal', text: 'Σημείωμα μέσα στην υπηρεσία.' },
-  { prefix: 'υποστηρ', icon: 'file', text: 'Συνοδευτικό υλικό, χωρίς πρωτοκόλληση.' },
-];
-
 @Component({
   selector: 'app-register-page',
   imports: [Icon, Sheet, RegField],
@@ -42,16 +34,13 @@ const TYPE_INFO: { prefix: string; icon: IconName; text: string }[] = [
   host: { '(window:beforeunload)': 'onUnload($event)', '(document:keydown)': 'onKey($event)' },
 })
 export class RegisterPage {
-  protected typeInfo(title: string): { icon: IconName; text: string | null } {
-    const t = title.toLocaleLowerCase('el');
-    const hit = TYPE_INFO.find((x) => t.startsWith(x.prefix));
-    return hit ? { icon: hit.icon, text: hit.text } : { icon: 'file', text: null };
-  }
-
+  protected readonly typeInfo = typeInfo;
   protected readonly store = inject(RegisterStore);
   private readonly router = inject(Router);
   private readonly session = inject(Session);
   private readonly toasts = inject(Toasts);
+  private readonly personal = inject(PersonalApi);
+  private readonly handoffs = inject(RegisterHandoffs);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /** Query parameters, bound by `withComponentInputBinding()`. */
@@ -60,6 +49,8 @@ export class RegisterPage {
   readonly back = input<string | undefined>();
   readonly from = input<string | undefined>();
   readonly mode = input<string | undefined>();
+  /** Files given by «Ο φάκελός μου» (RegisterHandoffs). */
+  readonly files = input<string | undefined>();
   /** Route parameter of `/documents/:id/edit`. */
   readonly id = input<string | undefined>();
 
@@ -86,6 +77,7 @@ export class RegisterPage {
     return 'Καταχώριση' + (this.store.old() ? ' παλαιότερου' : '');
   });
   protected readonly saveLabel = computed(() => (this.isEdit() ? 'Αποθήκευση' : 'Καταχώριση'));
+  private readonly handoff = computed(() => (this.isEdit() || this.store.from() ? null : this.handoffs.get(Number(this.files()))));
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   /* ---------- type selection ---------- */
@@ -170,6 +162,11 @@ export class RegisterPage {
         untracked(() => void this.router.navigate([], { queryParams: { t: only }, queryParamsHandling: 'merge', replaceUrl: true }));
       }
     });
+    // The files another page brought, in the empty form.
+    effect(() => {
+      const h = this.handoff();
+      if (h && this.store.f()) untracked(() => this.store.fillFiles(h));
+    });
     // Focus the title when the form appears, so screen readers start there.
     effect(() => {
       if (this.store.f()) queueMicrotask(() => this.heading()?.nativeElement.focus({ preventScroll: true }));
@@ -221,10 +218,30 @@ export class RegisterPage {
       if (first) this.goTo(first.tab, first.key);
       return;
     }
-    this.toasts.success(
+    this.toasts.show(
+      'success',
       this.isEdit() ? 'Οι αλλαγές αποθηκεύτηκαν.' : `Το έγγραφο καταχωρίστηκε${r.ProtocolText ? ' με Αριθμ. Πρωτ. ' + r.ProtocolText : ''}.`,
+      this.backToFolders() ? { label: 'Άνοιγμα εγγράφου', run: () => void this.router.navigate([DOCUMENTS, r.DocumentId]) } : undefined,
     );
+    const h = this.handoff();
+    if (h?.folder) await this.fileIn(h.folder, r.DocumentId!);
+    if (h) this.handoffs.done(Number(this.files()));
     this.leave(r.DocumentId, true);
+  }
+
+  /** The document is registered already: a problem here is only told. */
+  private async fileIn(folder: { id: number; name: string }, documentId: number): Promise<void> {
+    try {
+      const c = await firstValueFrom(this.personal.fileDocuments(this.session.groupId() ?? 0, folder.id, [documentId]));
+      if (c.Failed.length) this.toasts.error(`Το έγγραφο δεν μπήκε στον φάκελο «${folder.name}». ${c.Failed[0].Reason}`);
+    } catch (e) {
+      this.toasts.error(`Το έγγραφο δεν μπήκε στον φάκελο «${folder.name}». ${errorMessage(e)}`);
+    }
+  }
+
+  /** Opened from «Ο φάκελός μου»: it goes back there, not to the document. */
+  private backToFolders(): boolean {
+    return /^\/personal(\?|$)/.test(this.back() ?? '');
   }
 
   protected cancel(): void {
@@ -233,6 +250,11 @@ export class RegisterPage {
 
   /** Back to the list it came from, with the new (or edited) document open. */
   private leave(id: number | null, force: boolean): void {
+    if (this.backToFolders()) {
+      this.force = force;
+      void this.router.navigateByUrl(this.back()!);
+      return;
+    }
     const fallback = this.store.editId() ? `${DOCUMENTS}/${this.store.editId()}` : DOCUMENTS;
     const back = this.back() && this.back()!.startsWith(DOCUMENTS) ? this.back()! : fallback;
     const query = back.includes('?') ? back.slice(back.indexOf('?')) : '';

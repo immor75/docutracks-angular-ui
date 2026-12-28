@@ -2,6 +2,7 @@ import { DOCUMENT_TYPES } from '../../core/documents-models';
 import { PersonalDocument, PersonalFile, PersonalFolder, PersonalItemsPayload, PersonalRoot, PersonalTreePayload } from '../../core/personal-api';
 import { fold } from '../../shared/explorer/explorer-logic';
 import { ExplorerEntry, ExplorerFolder, ExplorerItem } from '../../shared/explorer/explorer-models';
+import { PC, localId } from './local-map';
 
 /* Personal folders and their documents, as the explorer shows them. */
 
@@ -13,8 +14,9 @@ export const ROOTS: Record<PersonalRoot, { name: string; icon: ExplorerFolder['i
 
 export const isRoot = (v: string): v is PersonalRoot => v in ROOTS;
 /** `?f=` of the URL ↔ key of the explorer. */
-export const keyOf = (f: string | null) => (f && isRoot(f) ? `r:${f}` : f && /^\d+$/.test(f) ? `f:${f}` : 'r:personal');
-export const paramOf = (key: string) => key.slice(2);
+export const keyOf = (f: string | null) =>
+  f === 'pc' ? PC : f && /^pc-\d+$/.test(f) ? `l:${f.slice(3)}` : f && isRoot(f) ? `r:${f}` : f && /^\d+$/.test(f) ? `f:${f}` : 'r:personal';
+export const paramOf = (key: string) => (localId(key) === null ? key.slice(2) : `pc-${localId(key)}`);
 /** Id of a folder key; null for the roots. */
 export const folderId = (key: string) => (key.startsWith('f:') ? Number(key.slice(2)) : null);
 

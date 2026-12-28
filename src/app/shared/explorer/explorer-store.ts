@@ -1,5 +1,5 @@
 import { Injectable, Signal, computed, signal } from '@angular/core';
-import { fold, indexFolders, pathOf, sortEntries, transferProblem, treeRows } from './explorer-logic';
+import { dragMode, fold, indexFolders, pathOf, sortEntries, transferProblem, treeRows } from './explorer-logic';
 import { ExplorerEntry, ExplorerFolder, ExplorerItem, ExplorerSort, ExplorerTransfer, ExplorerView, TransferMode } from './explorer-models';
 
 /** The inline editor of a name: an existing folder, or one that does not exist yet. */
@@ -39,6 +39,9 @@ function save(key: string, value: unknown): void {
 const isView = (v: unknown): v is ExplorerView => v === 'details' || v === 'icons';
 const isSort = (v: unknown): v is ExplorerSort =>
   typeof v === 'object' && v !== null && SORT_KEYS.includes((v as ExplorerSort).key) && Math.abs((v as ExplorerSort).dir) === 1;
+
+/** The drag comes from outside the page and carries files. */
+export const hasFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes('Files');
 
 /** State shared by the parts of one explorer (tree, list, toolbar). One instance per <app-file-explorer>. */
 @Injectable()
@@ -162,6 +165,8 @@ export class ExplorerStore {
 
   readonly clipboard = signal<{ mode: TransferMode; entries: ExplorerEntry[] } | null>(null);
   readonly dragging = signal<readonly ExplorerEntry[]>([]);
+  /** Files dragged in from outside the browser, when the host takes them; `folders`: how many were folders. */
+  onFiles: ((files: File[], target: ExplorerFolder, folders: number) => void) | null = null;
   /** The folder under the pointer, while dragging. */
   readonly dropKey = signal<string | null>(null);
 
@@ -176,9 +181,17 @@ export class ExplorerStore {
 
   dragOver(event: DragEvent, target: ExplorerFolder | null): void {
     const entries = this.dragging();
-    if (!entries.length || !target) return;
+    if (!target) return;
+    if (!entries.length) {
+      if (!this.onFiles || !hasFiles(event) || !target.can.addItems) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.dataTransfer!.dropEffect = 'copy';
+      this.dropKey.set(target.key);
+      return;
+    }
     event.stopPropagation();
-    const mode: TransferMode = event.ctrlKey ? 'copy' : 'move';
+    const mode = dragMode(entries, event.ctrlKey);
     if (this.problem(entries, target, mode)) {
       if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
       this.dropKey.set(null);
@@ -192,11 +205,22 @@ export class ExplorerStore {
   /** The transfer a drop asks for, or null. */
   dropped(event: DragEvent, target: ExplorerFolder | null): ExplorerTransfer | null {
     const entries = [...this.dragging()];
-    if (!entries.length || !target) return null;
+    if (!target) return null;
+    if (!entries.length) {
+      if (!this.onFiles || !hasFiles(event) || !target.can.addItems) return null;
+      event.preventDefault();
+      event.stopPropagation();
+      this.dropKey.set(null);
+      // A dropped folder also comes as a «file», which cannot be read.
+      const items = [...event.dataTransfer!.items].filter((i) => i.kind === 'file');
+      const files = items.filter((i) => i.webkitGetAsEntry()?.isDirectory !== true).flatMap((i) => i.getAsFile() ?? []);
+      this.onFiles(files, target, items.length - files.length);
+      return null;
+    }
     event.preventDefault();
     event.stopPropagation();
     this.endDrag();
-    const mode: TransferMode = event.ctrlKey ? 'copy' : 'move';
+    const mode = dragMode(entries, event.ctrlKey);
     return this.problem(entries, target, mode) ? null : { mode, entries, target };
   }
 
